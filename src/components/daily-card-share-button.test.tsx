@@ -8,9 +8,11 @@ import { DailyCardShareButton } from "./daily-card-share-button";
 const content = getDailyCardContent("major-17-star", 2)!;
 const SHARE_PATH = "/tarot/daily/AbCdEf1234";
 
-function renderButton() {
-  render(<DailyCardShareButton cardId="major-17-star" content={content} variantIndex={2} />);
-  return screen.getByRole("button", { name: "오늘의 카드 공유하기" });
+const cardButton = <DailyCardShareButton cardId="major-17-star" content={content} variantIndex={2} />;
+
+async function renderReadyButton() {
+  render(cardButton);
+  return screen.findByRole("button", { name: "오늘의 카드 공유하기" });
 }
 
 function mockShareApi(response: Response = Response.json({ path: SHARE_PATH })) {
@@ -50,7 +52,7 @@ describe("DailyCardShareButton", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
 
-    fireEvent.click(renderButton());
+    fireEvent.click(await renderReadyButton());
 
     expect(await screen.findByText("링크를 복사했어요")).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${SHARE_PATH}`);
@@ -63,7 +65,7 @@ describe("DailyCardShareButton", () => {
     const share = vi.fn().mockResolvedValue(undefined);
     setNavigator("share", share);
 
-    fireEvent.click(renderButton());
+    fireEvent.click(await renderReadyButton());
 
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toEqual({ cardId: "major-17-star", variantIndex: 2 });
@@ -83,38 +85,67 @@ describe("DailyCardShareButton", () => {
     const share = vi.fn().mockResolvedValue(undefined);
     setNavigator("share", share);
 
-    const button = renderButton();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    await act(async () => undefined);
-    fireEvent.click(button);
-
-    // Called inside the click itself, while the browser still counts it as the user's gesture.
-    expect(share).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const button = await renderReadyButton();
+    await act(async () => {
+      fireEvent.click(button);
+      expect(share).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 
-  it("copies the link when the share sheet is refused", async () => {
+  it("offers a separate copy action after the share sheet is refused", async () => {
     mockShareApi();
     setNavigator("share", vi.fn().mockRejectedValue(new DOMException("no gesture", "NotAllowedError")));
     const writeText = vi.fn().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
 
-    fireEvent.click(renderButton());
+    const button = await renderReadyButton();
+    button.focus();
+    fireEvent.click(button);
 
+    const copy = await screen.findByRole("button", { name: "링크 복사" });
+    expect(button).toHaveFocus();
+    expect(screen.getByRole("textbox", { name: "공유 링크" })).toHaveValue(`${window.location.origin}${SHARE_PATH}`);
+    expect(writeText).not.toHaveBeenCalled();
+    expect(window.gtag).not.toHaveBeenCalled();
+    copy.focus();
+    fireEvent.click(copy);
+    expect(writeText).toHaveBeenCalledTimes(1);
     expect(await screen.findByText("링크를 복사했어요")).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${SHARE_PATH}`);
+    expect(copy).toHaveFocus();
+    expect(window.gtag).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each(["denied", "unavailable"])("keeps a selectable URL when clipboard access is %s", async (access) => {
+    mockShareApi();
+    if (access === "denied") {
+      setNavigator("clipboard", { writeText: vi.fn().mockRejectedValue(new DOMException("denied", "NotAllowedError")) });
+    }
+    fireEvent.click(await renderReadyButton());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("아래 링크를 직접 복사해 주세요.");
+    const url = screen.getByRole<HTMLInputElement>("textbox", { name: "공유 링크" });
+    expect(url).toHaveAttribute("readonly");
+    url.focus();
+    expect(url.selectionStart).toBe(0);
+    expect(url.selectionEnd).toBe(url.value.length);
+    expect(window.gtag).not.toHaveBeenCalled();
   });
 
   it("treats closing the share sheet as no error", async () => {
     mockShareApi();
     setNavigator("share", vi.fn().mockRejectedValue(new DOMException("closed", "AbortError")));
 
-    const button = renderButton();
+    const button = await renderReadyButton();
+    button.focus();
     fireEvent.click(button);
 
-    await waitFor(() => expect(button).toBeEnabled());
+    await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled"));
+    expect(button).toHaveFocus();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "공유 링크" })).not.toBeInTheDocument();
     expect(window.gtag).not.toHaveBeenCalled();
   });
 
@@ -123,36 +154,73 @@ describe("DailyCardShareButton", () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     setNavigator("clipboard", { writeText });
 
-    fireEvent.click(renderButton());
+    fireEvent.click(await renderReadyButton());
 
     expect(await screen.findByText("링크를 복사했어요")).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}${SHARE_PATH}`);
     await waitFor(() => expect(screen.queryByText("링크를 복사했어요")).not.toBeInTheDocument(), { timeout: 4000 });
   });
 
-  it("says so when the link cannot be made", async () => {
-    mockShareApi(Response.json({ message: "지원하지 않는 오늘의 카드입니다." }, { status: 400 }));
-    const share = vi.fn();
+  it("retries a failed lookup and waits for a fresh sharing click", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ path: SHARE_PATH }));
+    const share = vi.fn().mockResolvedValue(undefined);
     setNavigator("share", share);
+    render(cardButton);
 
-    fireEvent.click(renderButton());
+    const retry = await screen.findByRole("button", { name: "공유 링크 다시 불러오기" });
+    expect(screen.getByRole("alert")).toHaveTextContent("공유 링크를 만들지 못했어요.");
+    retry.focus();
+    fireEvent.click(retry);
+    const ready = await screen.findByRole("button", { name: "오늘의 카드 공유하기" });
+    expect(ready).toBe(retry);
+    expect(ready).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(share).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(ready);
+      expect(share).toHaveBeenCalledTimes(1);
+    });
+  });
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("공유 링크를 만들지 못했어요.");
+  it("keeps focus and does not queue sharing while the link is loading", async () => {
+    let resolve!: (response: Response) => void;
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise((done) => { resolve = done; }));
+    const share = vi.fn().mockResolvedValue(undefined);
+    setNavigator("share", share);
+    render(cardButton);
+
+    const button = screen.getByRole("button", { name: "공유 링크 준비 중" });
+    button.focus();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveFocus();
+    resolve(Response.json({ path: SHARE_PATH }));
+
+    expect(await screen.findByRole("button", { name: "오늘의 카드 공유하기" })).toBe(button);
+    expect(button).toHaveFocus();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(share).not.toHaveBeenCalled();
   });
 
-  it("asks for the link once while a request is in flight", async () => {
-    let resolve: (response: Response) => void = () => undefined;
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise((done) => { resolve = done; }));
-    setNavigator("share", vi.fn().mockResolvedValue(undefined));
+  it("aborts obsolete lookups and ignores their late responses", async () => {
+    let resolveOld!: (response: Response) => void;
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve; }))
+      .mockResolvedValueOnce(Response.json({ path: "/tarot/daily/NewCard1234" }));
+    const share = vi.fn().mockResolvedValue(undefined);
+    setNavigator("share", share);
+    const { rerender, unmount } = render(cardButton);
+    rerender(<DailyCardShareButton cardId="major-17-star" content={getDailyCardContent("major-17-star", 1)!} variantIndex={1} />);
 
-    const button = renderButton();
-    fireEvent.click(button);
-    fireEvent.click(button);
-    expect(button).toBeDisabled();
-    resolve(Response.json({ path: SHARE_PATH }));
-
-    await waitFor(() => expect(button).toBeEnabled());
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    const button = await screen.findByRole("button", { name: "오늘의 카드 공유하기" });
+    await act(async () => resolveOld(Response.json({ path: SHARE_PATH })));
+    await act(async () => fireEvent.click(button));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}/tarot/daily/NewCard1234` }));
+    unmount();
+    expect(fetchMock.mock.calls[1][1]?.signal?.aborted).toBe(true);
   });
 });

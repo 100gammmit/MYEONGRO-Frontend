@@ -50,6 +50,16 @@
   gap: 8px;
 }
 
+.share button[aria-disabled="true"] {
+  cursor: wait;
+}
+
+.shareManual {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
 .shareStatus {
   min-height: 1.5em;
   margin: 0;

@@ -7,21 +7,23 @@ import { trackEvent } from "@/infrastructure/analytics-client";
 
 import styles from "./daily-card-experience.module.css";
 
-type Status = "idle" | "working" | "copied" | "error";
+type ShareLink = { status: "loading" | "error" } | { status: "ready"; url: string };
+type Feedback = "idle" | "copied" | "share-error" | "copy-error";
 
 const SHARE_ERROR = "공유 링크를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const COPIED_NOTE_MS = 3000;
 
-async function fetchSharePath(cardId: string, variantIndex: number): Promise<string> {
+async function fetchShareUrl(cardId: string, variantIndex: number, signal: AbortSignal): Promise<string> {
   const response = await fetch("/api/tarot/daily-card-shares", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ cardId, variantIndex }),
+    signal,
   });
   const body: unknown = response.ok ? await response.json() : null;
   const path = (body as { path?: unknown } | null)?.path;
   if (typeof path !== "string" || !path.startsWith("/tarot/daily/")) throw new Error(SHARE_ERROR);
-  return path;
+  return new URL(path, window.location.origin).href;
 }
 
 function isAbort(error: unknown): boolean {
@@ -34,100 +36,109 @@ function prefersShareSheet(): boolean {
   return typeof navigator.share === "function" && window.matchMedia?.("(pointer: coarse)").matches === true;
 }
 
-// Phones and tablets open their own share sheet; elsewhere the link is copied instead. Browsers allow both only
-// while the click's user activation lasts, so the link is fetched as soon as the result shows and
-// the click hands it over without waiting on the network.
-export function DailyCardShareButton({
-  cardId,
-  variantIndex,
-  content,
-}: {
+interface DailyCardShareButtonProps {
   cardId: string;
   variantIndex: number;
   content: DailyCardContent;
-}) {
-  const [status, setStatus] = useState<Status>("idle");
-  const sharePath = useRef<Promise<string> | null>(null);
-  const resolvedPath = useRef<string | null>(null);
+}
+
+export function DailyCardShareButton(props: DailyCardShareButtonProps) {
+  return <ShareControls key={`${props.cardId}:${props.variantIndex}`} {...props} />;
+}
+
+function ShareControls({ cardId, variantIndex, content }: DailyCardShareButtonProps) {
+  const [link, setLink] = useState<ShareLink>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [working, setWorking] = useState(false);
+  const [feedback, setFeedback] = useState<Feedback>("idle");
+  const [showManualLink, setShowManualLink] = useState(false);
   const inFlight = useRef(false);
 
-  function loadSharePath(): Promise<string> {
-    if (!sharePath.current) {
-      const request = fetchSharePath(cardId, variantIndex);
-      sharePath.current = request;
-      request.then((path) => {
-        if (sharePath.current === request) resolvedPath.current = path;
-      }, () => {
-        // A failed lookup is retried on the next click.
-        if (sharePath.current === request) sharePath.current = null;
-      });
-    }
-    return sharePath.current;
-  }
-
   useEffect(() => {
-    sharePath.current = null;
-    resolvedPath.current = null;
-    void loadSharePath().catch(() => undefined);
-    // loadSharePath reads the current card through the refs it resets.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardId, variantIndex]);
-
-  useEffect(() => {
-    if (status !== "copied") return;
-    const timer = window.setTimeout(() => setStatus("idle"), COPIED_NOTE_MS);
-    return () => window.clearTimeout(timer);
-  }, [status]);
-
-  async function handOver(url: string) {
-    if (prefersShareSheet()) {
+    const controller = new AbortController();
+    async function prepareLink() {
       try {
-        await navigator.share({ title: `오늘의 카드: ${content.cardName}`, text: `오늘의 카드: ${content.cardName} · ${content.title}`, url });
-        trackEvent({ name: "share", params: { method: "share_sheet", content_type: "daily_card" } });
-        setStatus("idle");
-        return;
-      } catch (error) {
-        // Closing the share sheet is not a failure; any other refusal falls back to copying.
-        if (isAbort(error)) {
-          setStatus("idle");
-          return;
-        }
+        const url = await fetchShareUrl(cardId, variantIndex, controller.signal);
+        if (!controller.signal.aborted) setLink({ status: "ready", url });
+      } catch {
+        if (!controller.signal.aborted) setLink({ status: "error" });
       }
     }
-    await navigator.clipboard.writeText(url);
-    trackEvent({ name: "share", params: { method: "copy_link", content_type: "daily_card" } });
-    setStatus("copied");
-  }
+    void prepareLink();
+    return () => controller.abort();
+  }, [cardId, variantIndex, attempt]);
 
-  async function share() {
+  useEffect(() => {
+    if (feedback !== "copied") return;
+    const timer = window.setTimeout(() => setFeedback("idle"), COPIED_NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [feedback]);
+
+  async function shareLink(method: "share_sheet" | "copy_link", url: string) {
     if (inFlight.current) return;
     inFlight.current = true;
-    setStatus("working");
+    setWorking(true);
+    setFeedback("idle");
     try {
-      const path = resolvedPath.current ?? await loadSharePath();
-      await handOver(new URL(path, window.location.origin).href);
-    } catch {
-      setStatus("error");
+      // Call the browser API before awaiting anything, while the click is still active.
+      if (method === "share_sheet") {
+        await navigator.share({ title: `오늘의 카드: ${content.cardName}`, text: `오늘의 카드: ${content.cardName} · ${content.title}`, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setFeedback("copied");
+      }
+      trackEvent({ name: "share", params: { method, content_type: "daily_card" } });
+    } catch (error) {
+      if (method === "share_sheet" && isAbort(error)) return;
+      setShowManualLink(true);
+      setFeedback(method === "share_sheet" ? "share-error" : "copy-error");
     } finally {
       inFlight.current = false;
+      setWorking(false);
     }
   }
+
+  function activate() {
+    if (link.status === "error") {
+      setLink({ status: "loading" });
+      setAttempt((value) => value + 1);
+    } else if (link.status === "ready") {
+      void shareLink(prefersShareSheet() ? "share_sheet" : "copy_link", link.url);
+    }
+  }
+
+  const preparing = link.status === "loading";
+  const buttonLabel = preparing ? "공유 링크 준비 중" : link.status === "error" ? "공유 링크 다시 불러오기" : "오늘의 카드 공유하기";
 
   return (
     <div className={styles.share}>
-      <button className="primary-button full-button" disabled={status === "working"} onClick={() => void share()} type="button">
+      <button className="primary-button full-button" aria-disabled={preparing || working || undefined} onClick={activate} type="button">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="18" cy="5" r="3" />
           <circle cx="6" cy="12" r="3" />
           <circle cx="18" cy="19" r="3" />
           <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
         </svg>
-        오늘의 카드 공유하기
+        {buttonLabel}
       </button>
       <p className={styles.shareStatus} role="status">
-        {status === "copied" ? "링크를 복사했어요" : ""}
+        {preparing ? <span className="sr-only">공유 링크 준비 중</span> : null}
+        {feedback === "copied" ? "링크를 복사했어요" : ""}
       </p>
-      {status === "error" ? <p className="form-error" role="alert">{SHARE_ERROR}</p> : null}
+      {link.status === "error" ? <p className="form-error" role="alert">{SHARE_ERROR}</p> : null}
+      {feedback === "share-error" ? <p className="form-error" role="alert">공유창을 열지 못했어요. 링크를 복사해 공유할 수 있어요.</p> : null}
+      {feedback === "copy-error" ? <p className="form-error" role="alert">자동으로 복사하지 못했어요. 아래 링크를 직접 복사해 주세요.</p> : null}
+      {showManualLink && link.status === "ready" ? (
+        <div className={styles.shareManual}>
+          <button className="secondary-button full-button" aria-disabled={working || undefined} onClick={() => void shareLink("copy_link", link.url)} type="button">
+            링크 복사
+          </button>
+          <label className="field">
+            공유 링크
+            <input type="text" value={link.url} readOnly onFocus={(event) => event.currentTarget.select()} />
+          </label>
+        </div>
+      ) : null}
     </div>
   );
 }
