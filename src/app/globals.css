@@ -197,7 +197,8 @@ button.reading-nav-link[aria-expanded="true"] .reading-menu-chevron { transform:
 }
 .reading-menu-panel.open::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .42; background-image: var(--background-star-field); background-position: 12px 18px, 70px 55px, 0 0; background-size: 150px 150px, 230px 230px, 90px 90px; }
 /* The same width as the header, so the first column starts under the logo. */
-.reading-menu-inner { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 300px)) 1fr; column-gap: 48px; width: min(var(--w-page), calc(100% - 64px)); margin: 0 auto; padding: 30px 0 36px; }
+/* The tilted card art reaches past the bottom; clip it here so the scrollable panel only scrolls real links. */
+.reading-menu-inner { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 300px)) 1fr; column-gap: 48px; width: min(var(--w-page), calc(100% - 64px)); margin: 0 auto; padding: 30px 0 36px; overflow: clip; }
 /* Group names share the landing's accent eyebrow color in both menus. */
 .reading-menu-group p { margin: 0 0 10px; color: var(--text-accent); font-size: 12px; font-weight: 600; }
 .reading-menu-group ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border-default); }
