@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ConsentDocumentModal } from "@/components/consent-document-modal";
 import { StepHeading } from "@/components/step-heading";
 import { TERMS_DOCUMENT_VERSION } from "@/domain/consent/documents";
+import { loginMethodOf, trackEvent } from "@/infrastructure/analytics-client";
 import { normalizeNextPath } from "@/infrastructure/auth/next-path";
 
 type ViewState =
@@ -125,12 +126,20 @@ export function SignupAgeConfirmation() {
         return;
       }
       const body = await response.json() as SignupCompletionResponse;
+      recordSignUp();
       navigateToCompletedSignup(body.next);
     } catch {
       if (await recoverCompletedSignup()) return;
       setErrorMessage("회원 가입을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       setViewState("ready");
     }
+  }
+
+  // Counted only when this screen's own submission finished the signup (directly or as found by the
+  // recovery check after it); a page that loads an already completed signup is a revisit, not a new one.
+  function recordSignUp() {
+    const method = loginMethodOf(provider);
+    trackEvent({ name: "sign_up", params: method ? { method } : {} });
   }
 
   async function recoverCompletedSignup(): Promise<boolean> {
@@ -142,6 +151,7 @@ export function SignupAgeConfirmation() {
       if (!response.ok) return false;
       const body = await response.json() as SignupStatusResponse;
       if (body.completed !== true) return false;
+      recordSignUp();
       navigateToCompletedSignup(body.next);
       return true;
     } catch {

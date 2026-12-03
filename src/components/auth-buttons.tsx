@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/infrastructure/analytics-client";
 import { normalizeNextPath } from "@/infrastructure/auth/next-path";
 
 const LOGIN_PROVIDERS = [
@@ -21,6 +22,8 @@ export function AuthButtons({ next }: { next?: string }) {
           className={`social-button ${provider.id}`}
           href={`/auth/login/${provider.id}?${loginUrl}`}
           key={provider.id}
+          // Measured only; the page load to the provider goes ahead as before.
+          onClick={() => trackEvent({ name: "login_start", params: { method: provider.id } })}
         >
           <provider.Logo />
           <span>{provider.label}</span>

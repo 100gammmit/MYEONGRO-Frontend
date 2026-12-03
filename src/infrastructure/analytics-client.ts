@@ -8,7 +8,16 @@ export type AnalyticsEvent =
   | { name: "share"; params: { method: "share_sheet" | "copy_link"; content_type: "daily_card" } }
   | { name: "daily_card_share_view" }
   | { name: "zodiac_fortune_view"; params: { zodiac_sign: ZodiacSlug } }
-  | { name: "reading_start" | "reading_complete"; params: ReadingEventParams };
+  | { name: "reading_start" | "reading_complete"; params: ReadingEventParams }
+  | { name: "login_start"; params: { method: LoginMethod } }
+  | { name: "sign_up"; params: { method?: LoginMethod } };
+
+export type LoginMethod = "kakao" | "google";
+
+/** The provider name a signup status reports, kept only when it is one of the login buttons. */
+export function loginMethodOf(provider: unknown): LoginMethod | undefined {
+  return provider === "kakao" || provider === "google" ? provider : undefined;
+}
 
 export type ReadingEventParams =
   | { reading_type: "tarot"; spread_type: AiTarotSpreadType }

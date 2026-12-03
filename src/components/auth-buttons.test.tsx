@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { AnchorHTMLAttributes } from "react";
 import { vi } from "vitest";
 
@@ -31,5 +31,19 @@ describe("AuthButtons", () => {
     for (const name of ["카카오로 계속하기", "Google로 계속하기"]) {
       expect(screen.getByRole("link", { name })).not.toHaveAttribute("data-next-link");
     }
+  });
+
+  it("records which login button was pressed, without holding up the page load", () => {
+    window.gtag = vi.fn();
+    render(<AuthButtons />);
+
+    const kakao = screen.getByRole("link", { name: "카카오로 계속하기" });
+    // jsdom does not navigate, so the click event reaching the default action is the check.
+    expect(fireEvent.click(kakao)).toBe(true);
+    fireEvent.click(screen.getByRole("link", { name: "Google로 계속하기" }));
+
+    expect(window.gtag).toHaveBeenNthCalledWith(1, "event", "login_start", { method: "kakao" });
+    expect(window.gtag).toHaveBeenNthCalledWith(2, "event", "login_start", { method: "google" });
+    delete window.gtag;
   });
 });

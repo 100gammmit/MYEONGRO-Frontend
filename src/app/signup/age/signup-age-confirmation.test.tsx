@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const navigation = vi.hoisted(() => ({
   replace: vi.fn(),
@@ -21,6 +21,11 @@ describe("SignupAgeConfirmation", () => {
     navigation.replace.mockReset();
     navigation.refresh.mockReset();
     vi.stubGlobal("fetch", fetchMock);
+    window.gtag = vi.fn();
+  });
+
+  afterEach(() => {
+    delete window.gtag;
   });
 
   it("creates the member only after age and terms confirmations", async () => {
@@ -62,6 +67,16 @@ describe("SignupAgeConfirmation", () => {
       });
       expect(navigation.replace).toHaveBeenCalledWith("/records?tab=latest");
     });
+    expect(window.gtag).toHaveBeenCalledWith("event", "sign_up", { method: "google" });
+  });
+
+  it("does not count an already completed signup found on load as a new one", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ pending: false, completed: true, next: "/tarot" }));
+
+    render(<SignupAgeConfirmation />);
+
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/tarot"));
+    expect(window.gtag).not.toHaveBeenCalled();
   });
 
   it("cancels the pending OAuth connection without creating an account", async () => {
@@ -180,6 +195,8 @@ describe("SignupAgeConfirmation", () => {
       expect(navigation.replace).toHaveBeenCalledWith("/records?tab=latest");
       expect(fetchMock).toHaveBeenCalledTimes(3);
     });
+    expect(window.gtag).toHaveBeenCalledTimes(1);
+    expect(window.gtag).toHaveBeenCalledWith("event", "sign_up", { method: "google" });
   });
 
   it("explains that overseas transfer consent is deferred until AI use", async () => {

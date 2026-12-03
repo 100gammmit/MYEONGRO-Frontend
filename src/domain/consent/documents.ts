@@ -1,8 +1,8 @@
 import { LEGAL_METADATA } from "./legal-metadata";
 
 export const TERMS_DOCUMENT_VERSION = "2026-09-27";
-export const PRIVACY_DOCUMENT_VERSION = "2026-11-27";
-export const PRIVACY_DOCUMENT_EFFECTIVE_DATE = "2026-11-27";
+export const PRIVACY_DOCUMENT_VERSION = "2026-12-03";
+export const PRIVACY_DOCUMENT_EFFECTIVE_DATE = "2026-12-03";
 export const AI_OVERSEAS_TRANSFER_DOCUMENT_VERSION = "2026-09-25";
 
 export const AWS_PROCESSING_DISCLOSURE = {
@@ -54,7 +54,7 @@ export const GOOGLE_ANALYTICS_DISCLOSURE = {
   },
   purpose: "방문자 수, 유입 경로와 주요 기능 이용 횟수 등 서비스 이용 통계 분석",
   items:
-    "Google Analytics 쿠키(_ga 등)의 임의 식별값, 방문한 페이지 주소(리딩·기록 식별자는 일반화하고 캠페인 태그 외 쿼리 제외)와 제목, 유입 경로(이전 사이트 주소의 도메인, 캠페인 태그), 기기·브라우저·운영체제·화면 정보, 접속 IP로 추정한 국가·지역(IP 주소는 Google Analytics에 저장되지 않음), 오늘의 카드 뽑기·공유, 띠별 운세 열람, AI 리딩 시작·완료 등 행동 종류와 발생 시각",
+    "Google Analytics 쿠키(_ga 등)의 임의 식별값, 방문한 페이지 주소(리딩·기록 식별자는 일반화하고 캠페인 태그 외 쿼리 제외)와 제목, 유입 경로(이전 사이트 주소의 도메인, 캠페인 태그), 기기·브라우저·운영체제·화면 정보, 접속 IP로 추정한 국가·지역(IP 주소는 Google Analytics에 저장되지 않음), 오늘의 카드 뽑기·공유, 띠별 운세 열람, AI 리딩 시작·완료, 로그인 시작(로그인 수단)·회원 가입 완료 등 행동 종류와 발생 시각",
   excluded:
     "질문·선택지·관심 분야, 출생정보, 리딩·기록 식별자, 명로 사용자 식별자와 이메일은 Google Analytics로 보내지 않음",
   processingLocation: "미국 등 Google이 데이터센터를 운영하는 국가",
