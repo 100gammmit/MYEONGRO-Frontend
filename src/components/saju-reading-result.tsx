@@ -14,6 +14,7 @@ import {
   sajuReadingModeNotice,
 } from "@/domain/reading/reading-mode";
 
+import { ReadingCrossLink } from "./reading-cross-link";
 import { ReadingModeNotice } from "./reading-mode-notice";
 import { ReadingResultHeader } from "./reading-result-header";
 import { SajuCalculationExplorer } from "./saju-calculation-explorer";
@@ -199,6 +200,7 @@ export function SajuReadingResult({
         <Link className="primary-button" href="/saju">새 사주 리딩</Link>
         <Link className="secondary-button" href="/records">내 기록 보기</Link>
       </div>
+      <ReadingCrossLink to="tarot" />
       {footer}
     </article>
   );

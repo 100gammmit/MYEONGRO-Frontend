@@ -6,6 +6,7 @@ import { annualCalendar, ANNUAL_BASE_EVIDENCE, type SajuAnnualReadingView } from
 import { getSajuCurrentYear } from "@/domain/saju/monthly-calendar";
 import { calculationBasisText, type SajuEvidenceKey } from "@/domain/saju/result";
 import { redirectedReadingNotice } from "@/domain/reading/reading-mode";
+import { ReadingCrossLink } from "./reading-cross-link";
 import { ReadingResultHeader } from "./reading-result-header";
 import { ReadingModeNotice } from "./reading-mode-notice";
 import { SajuCalculationExplorer } from "./saju-calculation-explorer";
@@ -125,6 +126,7 @@ export function SajuAnnualReadingResult({ view, backHref = "/saju", backLabel = 
     })}</ul> : <p>별도의 계산 제한사항이 없습니다.</p>}</section>
     <p className="reading-disclaimer">{result.disclaimer}</p>
     <div className="result-actions saju-result-actions"><Link className="primary-button" href="/saju">새 사주 리딩</Link><Link className="secondary-button" href="/records">내 기록 보기</Link></div>
+    <ReadingCrossLink to="tarot" />
     {footer}
   </article>;
 }

@@ -155,11 +155,11 @@ export function DailyCardExperience({
 
   if (state.status === "result" && content) {
     return (
-      <ReadingShell eyebrow="무료 오늘의 운세" title={content.title} back={{ href: "/tarot", label: "타로" }} focusOnChange={false}>
+      <ReadingShell eyebrow="무료 오늘의 운세" title={content.title} focusOnChange={false}>
         <DailyCardResultCard cardId={state.stored.cardId} content={content} headingRef={resultHeadingRef} />
         <DailyCardShareButton cardId={state.stored.cardId} content={content} variantIndex={state.stored.variantIndex} />
         <Link className="secondary-button full-button" href="/tarot">
-          다른 타로 리딩 살펴보기
+          AI 타로 리딩 보기
         </Link>
       </ReadingShell>
     );
@@ -171,7 +171,6 @@ export function DailyCardExperience({
       eyebrow="무료 오늘의 운세"
       title="오늘 마음이 가는 카드 한 장을 골라보세요"
       description="로그인이나 크레딧 없이 오늘의 흐름을 가볍게 살펴볼 수 있어요."
-      back={{ href: "/tarot", label: "타로" }}
     >
       <div className="wizard-card draw-panel">
         <div className={styles.cards} aria-label="오늘의 카드 선택">

@@ -422,7 +422,6 @@ button.reading-nav-link[aria-expanded="true"] .reading-menu-chevron { transform:
 .mini-backs span + span { margin-left: -8px; }
 .choice-price { color: var(--text-secondary); }
 .choice-head .choice-price { margin-left: auto; font-size: 13px; }
-.choice-price.free { color: var(--accent-cta); }
 .privacy-notice { margin-top: 20px; padding: 16px 18px; border-radius: var(--radius-sm); background: var(--surface-tint-1); color: var(--text-muted); font-size: 13px; line-height: 1.75; }
 .privacy-notice strong { display: block; margin-bottom: 6px; color: var(--text-secondary); font-size: 14px; font-weight: 600; }
 .privacy-notice p { margin: 0; }
@@ -678,6 +677,9 @@ button.reading-nav-link[aria-expanded="true"] .reading-menu-chevron { transform:
 }
 .revealed-card { max-width: 190px; margin: 15px auto 22px; }
 .result-actions { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 12px; }
+.reading-cross-link { margin: 14px 0 0; font-size: 14px; }
+.reading-cross-link a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text-accent); }
+.reading-cross-link a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .wizard-nav { display: flex; gap: 10px; }
 .wizard-nav .secondary-button { flex: 0 0 120px; }
 .wizard-nav .primary-button { flex: 1; }
@@ -704,6 +706,7 @@ button.reading-nav-link[aria-expanded="true"] .reading-menu-chevron { transform:
 .auth-options { display: grid; gap: 12px; max-width: 400px; margin-top: 28px; }
 .auth-options .credit-notice { margin: 0; text-align: left; }
 .auth-options .social-button { min-height: 52px; }
+.auth-credit-note { margin: 0 0 4px; padding: 12px 16px; border-radius: var(--radius-md); background: color-mix(in srgb, var(--accent-cta) 12%, transparent); color: var(--text-primary); font-size: 15px; font-weight: 600; line-height: 1.6; word-break: keep-all; }
 .auth-hint { margin: 16px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
 .signup-page > h1 { margin-top: 32px; }
 .signup-notice { margin-top: 28px; padding: 16px 18px; border-radius: var(--radius-md); background: var(--surface-tint-1); color: var(--text-secondary); font-size: 14px; line-height: 1.8; }

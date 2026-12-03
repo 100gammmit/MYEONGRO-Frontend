@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { AuthButtons } from "@/components/auth-buttons";
+import { FreeCreditNote } from "@/components/free-credit-note";
 import { normalizeNextPath } from "@/infrastructure/auth/next-path";
 import { getBackendCookieHeader } from "@/infrastructure/backend/request-cookies";
 import { getSpringSessionState } from "@/infrastructure/backend/session-auth";
@@ -54,6 +55,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       {resume ? <p className="auth-resume">{resume}</p> : null}
       <div className="auth-options">
         {notice ? <p className="credit-notice" role="alert">{notice}</p> : null}
+        <FreeCreditNote />
         <AuthButtons next={next} />
       </div>
       <p className="auth-hint">처음 로그인하면 가입 전에 연령과 이용약관을 확인하는 단계가 이어져요.</p>

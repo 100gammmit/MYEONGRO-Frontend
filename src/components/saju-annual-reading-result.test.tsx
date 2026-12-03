@@ -37,6 +37,11 @@ describe("annual month navigation", () => {
     expect(screen.getByText("계산 기준: 명로 기본 계산 기준")).toBeInTheDocument();
   });
 
+  it("offers AI tarot under the closing actions", () => {
+    render(<SajuAnnualReadingResult view={annualView()} />);
+    expect(screen.getByRole("link", { name: /AI 타로 리딩 보기/ })).toHaveAttribute("href", "/tarot");
+  });
+
   it("restores a month and shares the previous month's period without a request", () => {
     window.history.replaceState(null, "", "/saju/results/synthetic?month=2");
     render(<SajuAnnualReadingResult view={annualView()} />);

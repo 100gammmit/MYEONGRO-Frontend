@@ -48,7 +48,6 @@ export default async function SharedDailyCardPage({ params }: SharedDailyCardPag
       eyebrow="공유받은 오늘의 카드"
       title={card.content.title}
       description="누군가 뽑은 오늘의 카드예요."
-      back={{ href: "/tarot", label: "타로" }}
     >
       <TrackOnView event={{ name: "daily_card_share_view" }} />
       <DailyCardResultCard cardId={card.cardId} content={card.content} />

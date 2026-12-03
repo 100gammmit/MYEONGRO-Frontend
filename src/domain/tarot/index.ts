@@ -1,6 +1,6 @@
 export { MAJOR_ARCANA } from "./deck";
 export {
-  TAROT_SPREAD_LIST,
+  AI_TAROT_SPREAD_LIST,
   TAROT_SPREADS,
   isAiTarotSpreadType,
   parseAiTarotSpreadType,

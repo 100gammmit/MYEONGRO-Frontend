@@ -6,11 +6,10 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { useRouter } from "next/navigation";
 
 import {
+  AI_TAROT_SPREAD_LIST,
   MAJOR_ARCANA,
-  TAROT_SPREAD_LIST,
   TAROT_SPREADS,
   createTarotReadingRequest,
-  isAiTarotSpreadType,
   type AiTarotSpreadType,
   type TarotChoiceOptions,
   type TarotPositionId,
@@ -54,7 +53,7 @@ const LOADING_MESSAGES: ReadingLoadingMessages = [
 type Phase = "spread" | "input" | "draw" | "confirm" | "consent" | "loading" | "error";
 
 // The question, the cards and the confirm step count as the reading's three steps; choosing the
-// type comes before them and the free daily card leaves for its own page.
+// type comes before them.
 const TOTAL_STEPS = 3;
 
 type TarotReadingSection = {
@@ -107,15 +106,18 @@ const READING_ERROR_MESSAGES: Readonly<Record<number, string>> = {
 
 // The spread is kept in the address and the login return path so a reload or a login round trip
 // brings it back; the question and cards are never stored.
-function tarotPathFor(spreadType: TarotSpreadType): string {
-  return isAiTarotSpreadType(spreadType) ? `/tarot?spread=${spreadType}` : "/tarot";
+function tarotPathFor(spreadType: AiTarotSpreadType): string {
+  return `/tarot?spread=${spreadType}`;
 }
+
+// The free daily card has its own page, so this flow offers the AI spreads only and opens on the first.
+const DEFAULT_SPREAD: AiTarotSpreadType = "mind_three_card";
 
 export function TarotExperience({ initialSpread }: { initialSpread?: AiTarotSpreadType } = {}) {
   const router = useRouter();
   const credits = useReadingCredits();
   const [phase, setPhase] = useState<Phase>("spread");
-  const [spreadType, setSpreadType] = useState<TarotSpreadType>(initialSpread ?? "daily_one_card");
+  const [spreadType, setSpreadType] = useState<AiTarotSpreadType>(initialSpread ?? DEFAULT_SPREAD);
   const [question, setQuestion] = useState("");
   const [choiceOptions, setChoiceOptions] = useState<TarotChoiceOptions>({ a: "", b: "" });
   const [selectedSlots, setSelectedSlots] = useState<number[]>([]);
@@ -142,19 +144,16 @@ export function TarotExperience({ initialSpread }: { initialSpread?: AiTarotSpre
   const inputIsValid = hasValidTarotInput(spreadType, question, choiceOptions);
   const displayedCredits = getDisplayedReadingCredits(credits.state);
   const creditData = displayedCredits.data;
-  const isAiSpread = isAiTarotSpreadType(spreadType);
-  const creditCost = isAiSpread ? creditData?.costs.tarot[spreadType] ?? null : 0;
-  const creditAccess = isAiSpread
-    ? credits.state.status === "idle"
-      ? { status: "allowed", required: 0, remaining: 0 } as const
-      : getReadingCreditAccess(
+  const creditCost = creditData?.costs.tarot[spreadType] ?? null;
+  const creditAccess = credits.state.status === "idle"
+    ? { status: "allowed", required: 0, remaining: 0 } as const
+    : getReadingCreditAccess(
       creditData,
       displayedCredits.loading,
       creditCost,
-      )
-    : { status: "allowed", required: 0, remaining: creditData?.balance.total ?? 0 } as const;
+    );
   // A guest has no balance to report: the placeholder access above would read "0크레딧 사용 · 현재 0크레딧".
-  const showCreditNotice = isAiSpread && credits.state.status !== "idle";
+  const showCreditNotice = credits.state.status !== "idle";
   // Signed-in costs come with the balance; a guest sees the public price list instead.
   const displayedCosts = creditData?.costs ?? credits.pricing?.costs ?? null;
   const { requestPricing } = credits;
@@ -173,7 +172,7 @@ export function TarotExperience({ initialSpread }: { initialSpread?: AiTarotSpre
     initialSpreadButtonRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
   }, []);
 
-  function selectSpread(nextSpreadType: TarotSpreadType) {
+  function selectSpread(nextSpreadType: AiTarotSpreadType) {
     // Next's patched history keeps its router state, and useSearchParams (the header login
     // link) follows the new address without a server round trip.
     window.history.replaceState(null, "", tarotPathFor(nextSpreadType));
@@ -215,10 +214,6 @@ export function TarotExperience({ initialSpread }: { initialSpread?: AiTarotSpre
   }
 
   function beginSelectedSpread() {
-    if (spreadType === "daily_one_card") {
-      router.push("/tarot/daily");
-      return;
-    }
     if (creditAccess.status !== "allowed") return;
     setPhase("consent");
   }
@@ -238,9 +233,7 @@ export function TarotExperience({ initialSpread }: { initialSpread?: AiTarotSpre
   }
 
   const submitReading = useCallback(async (slots: readonly number[] = selectedSlots) => {
-    if (!isAiTarotSpreadType(spreadType)
-      || slots.length !== definition.cardCount
-      || inFlightRequestId.current) return;
+    if (slots.length !== definition.cardCount || inFlightRequestId.current) return;
     const nextRequestId = requestId ?? globalThis.crypto.randomUUID();
     let body;
     try {
@@ -408,8 +401,7 @@ export function TarotExperience({ initialSpread }: { initialSpread?: AiTarotSpre
         <ReadingGuideLink kind="tarot" />
         <fieldset className="choice-list two-columns">
           <legend className="sr-only">리딩 유형</legend>
-          {TAROT_SPREAD_LIST.map((spread) => {
-            const free = spread.id === "daily_one_card";
+          {AI_TAROT_SPREAD_LIST.map((spread) => {
             return (
               <label
                 className="choice-card spread-choice"
@@ -437,8 +429,8 @@ export function TarotExperience({ initialSpread }: { initialSpread?: AiTarotSpre
                     </span>
                     카드 {spread.cardCount}장
                   </span>
-                  <span className={free ? "choice-price free" : "choice-price"}>
-                    {free ? "무료" : `${displayedCosts?.tarot[spread.id] ?? "…"}크레딧`}
+                  <span className="choice-price">
+                    {`${displayedCosts?.tarot[spread.id] ?? "…"}크레딧`}
                   </span>
                 </span>
               </label>

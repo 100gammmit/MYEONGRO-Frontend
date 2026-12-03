@@ -10,6 +10,7 @@ import {
 } from "@/domain/tarot";
 import { redirectedReadingNotice, tarotPositionLabel } from "@/domain/reading/reading-mode";
 import type { TarotReadingResultData } from "@/domain/tarot/result-view";
+import { ReadingCrossLink } from "./reading-cross-link";
 import { ReadingModeNotice } from "./reading-mode-notice";
 import { ReadingResultHeader } from "./reading-result-header";
 import { TarotCardCaption, TarotCardFace, tarotCardImageSrc } from "./tarot-card-face";
@@ -224,10 +225,13 @@ export function TarotReadingResult({
       <div className="result-closing">
         <p className="reading-disclaimer">{result.disclaimer}</p>
         {record ? record.footer : (
-          <div className="result-actions">
-            <Link className="primary-button" href="/tarot">새로운 리딩 시작</Link>
-            <Link className="secondary-button" href="/records">내 기록 보기</Link>
-          </div>
+          <>
+            <div className="result-actions">
+              <Link className="primary-button" href="/tarot">새로운 리딩 시작</Link>
+              <Link className="secondary-button" href="/records">내 기록 보기</Link>
+            </div>
+            <ReadingCrossLink to="saju" />
+          </>
         )}
       </div>
     </article>

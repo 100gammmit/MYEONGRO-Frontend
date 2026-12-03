@@ -62,6 +62,16 @@ describe("DailyCardExperience", () => {
     }
     expect(screen.getByRole("heading", { name: expectedContent.today.heading })).toHaveFocus();
     expect(window.gtag).toHaveBeenCalledWith("event", "daily_card_draw", {});
+    // The free card stands apart from AI tarot: back goes home, and AI tarot is the next step.
+    expect(screen.getByRole("link", { name: /홈/ })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "AI 타로 리딩 보기" })).toHaveAttribute("href", "/tarot");
+  });
+
+  it("leads back home, not to AI tarot, while choosing a card", async () => {
+    render(<DailyCardExperience storageScope="guest" />);
+
+    expect(await screen.findByRole("button", { name: "숨은 카드 1" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /홈/ })).toHaveAttribute("href", "/");
   });
 
   it("restores today's result without another API call", async () => {

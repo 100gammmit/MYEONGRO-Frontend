@@ -233,16 +233,15 @@ describe("TarotExperience", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("routes the free daily card without consent or credit checks", () => {
-    consent.autoComplete = false;
-    credits.state.status = "error";
+  it("offers only the AI spreads and opens on the worry reading", () => {
     render(<TarotExperience />);
 
-    expect(screen.getByRole("radio", { name: /오늘의 운세/ }).closest("label")).toHaveTextContent(/카드 1장\s*무료/);
-    fireEvent.click(screen.getByRole("button", { name: "이 유형으로 시작" }));
-
-    expect(navigation.push).toHaveBeenCalledWith("/tarot/daily");
-    expect(screen.queryByText("리딩 전 필수 동의를 확인해요")).not.toBeInTheDocument();
+    const choices = screen.getAllByRole("radio");
+    expect(choices.map((choice) => choice.closest("label")?.querySelector("strong")?.textContent))
+      .toEqual(["고민 리딩", "관계 리딩", "선택 리딩"]);
+    expect(screen.getByRole("radio", { name: /고민 리딩/ })).toBeChecked();
+    expect(screen.queryByRole("radio", { name: /오늘의 운세/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("무료")).not.toBeInTheDocument();
   });
 
   it("lets a guest enter the consent boundary for an AI spread", () => {
@@ -309,7 +308,7 @@ describe("TarotExperience", () => {
 
     const chosen = screen.getByRole("radio", { name: /선택 리딩/ });
     expect(chosen).toBeChecked();
-    expect(screen.getByRole("radio", { name: /오늘의 운세/ })).not.toBeChecked();
+    expect(screen.getByRole("radio", { name: /고민 리딩/ })).not.toBeChecked();
     expect(screen.queryByText(/크레딧 사용/)).not.toBeInTheDocument();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(scrollIntoView.mock.contexts[0]).toBe(chosen.closest("label"));
@@ -322,8 +321,8 @@ describe("TarotExperience", () => {
     expect(`${window.location.pathname}${window.location.search}`)
       .toBe("/tarot?spread=relationship_three_card");
 
-    fireEvent.click(screen.getByRole("radio", { name: /오늘의 운세/ }));
-    expect(`${window.location.pathname}${window.location.search}`).toBe("/tarot");
+    fireEvent.click(screen.getByRole("radio", { name: /고민 리딩/ }));
+    expect(`${window.location.pathname}${window.location.search}`).toBe("/tarot?spread=mind_three_card");
   });
 
   it("shows configured spread costs and blocks an unaffordable spread before input", async () => {
