@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { AuthButtons } from "@/components/auth-buttons";
-import { FreeCreditNote } from "@/components/free-credit-note";
+import { LoginBenefitLead } from "@/components/login-benefit-lead";
 import { normalizeNextPath } from "@/infrastructure/auth/next-path";
 import { getBackendCookieHeader } from "@/infrastructure/backend/request-cookies";
 import { getSpringSessionState } from "@/infrastructure/backend/session-auth";
@@ -42,10 +42,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   return (
     <section className="flow-page page-width">
       <h1>로그인</h1>
-      <p className="flow-lead">로그인하면 리딩이 기록에 저장되고, 다른 기기에서도 이어서 볼 수 있어요.</p>
+      <LoginBenefitLead />
       <div className="auth-options">
         {notice ? <p className="credit-notice" role="alert">{notice}</p> : null}
-        <FreeCreditNote />
         <AuthButtons next={next} />
       </div>
       <p className="auth-hint">처음 로그인하면 가입 전에 연령과 이용약관을 확인하는 단계가 이어져요.</p>

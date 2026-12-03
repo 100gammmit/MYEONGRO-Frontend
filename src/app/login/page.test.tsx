@@ -19,8 +19,8 @@ vi.mock("@/infrastructure/backend/session-auth", () => ({
 vi.mock("@/components/auth-buttons", () => ({
   AuthButtons: ({ next }: { next: string }) => <button data-next={next} type="button">카카오로 계속</button>,
 }));
-vi.mock("@/components/free-credit-note", () => ({
-  FreeCreditNote: () => <p>무료 크레딧 안내</p>,
+vi.mock("@/components/login-benefit-lead", () => ({
+  LoginBenefitLead: () => <p>로그인 혜택 안내</p>,
 }));
 
 import LoginPage from "./page";
@@ -36,13 +36,12 @@ describe("LoginPage", () => {
     render(await LoginPage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByRole("heading", { level: 1, name: "로그인" })).toBeInTheDocument();
-    expect(screen.getByText(/리딩이 기록에 저장되고, 다른 기기에서도 이어서 볼 수 있어요/)).toBeInTheDocument();
+    // One line under the title names what logging in gives; nothing repeats it above the buttons.
+    expect(screen.getByRole("heading", { level: 1, name: "로그인" }).nextElementSibling)
+      .toHaveTextContent("로그인 혜택 안내");
+    expect(screen.getAllByText(/로그인 혜택 안내/)).toHaveLength(1);
     expect(screen.getByText(/연령과 이용약관을 확인하는 단계/)).toBeInTheDocument();
-    // The free credit line sits right above the login buttons.
-    const creditNote = screen.getByText("무료 크레딧 안내");
-    const firstButton = screen.getByRole("button", { name: "카카오로 계속" });
-    expect(creditNote.nextElementSibling).toBe(firstButton);
-    expect(firstButton).toHaveAttribute("data-next", "/records");
+    expect(screen.getByRole("button", { name: "카카오로 계속" })).toHaveAttribute("data-next", "/records");
     expect(screen.queryByText(/리딩으로 돌아가요/)).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

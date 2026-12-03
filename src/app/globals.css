@@ -708,8 +708,6 @@ button.reading-nav-link[aria-expanded="true"] .reading-menu-chevron { transform:
 .auth-options { display: grid; gap: 12px; max-width: 400px; margin-top: 28px; }
 .auth-options .credit-notice { margin: 0; text-align: left; }
 .auth-options .social-button { min-height: 52px; }
-/* A plain line, not a filled box, so it never reads as one more button above the login buttons. */
-.auth-credit-note { margin: 0; color: var(--text-accent-strong); font-size: 15px; font-weight: 600; line-height: 1.6; word-break: keep-all; }
 .auth-hint { margin: 16px 0 0; color: var(--text-muted); font-size: 14px; line-height: 1.7; }
 .signup-page > h1 { margin-top: 32px; }
 .signup-notice { margin-top: 28px; padding: 16px 18px; border-radius: var(--radius-md); background: var(--surface-tint-1); color: var(--text-secondary); font-size: 14px; line-height: 1.8; }
