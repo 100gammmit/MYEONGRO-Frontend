@@ -152,11 +152,13 @@ export const TAROT_SPREADS: Readonly<Record<TarotSpreadType, TarotSpreadDefiniti
 
 // The AI tarot choices, in display order. The free daily card has its own page (/tarot/daily) and is
 // not offered here; its definition stays above so old record data still resolves to a known spread.
-export const AI_TAROT_SPREAD_LIST: readonly (TarotSpreadDefinition & { readonly id: AiTarotSpreadType })[] = [
-  TAROT_SPREADS.mind_three_card,
-  TAROT_SPREADS.relationship_three_card,
-  TAROT_SPREADS.choice_five_card,
-] as (TarotSpreadDefinition & { readonly id: AiTarotSpreadType })[];
+const AI_TAROT_SPREAD_ORDER: readonly AiTarotSpreadType[] = [
+  "mind_three_card",
+  "relationship_three_card",
+  "choice_five_card",
+];
+export const AI_TAROT_SPREAD_LIST: readonly (TarotSpreadDefinition & { readonly id: AiTarotSpreadType })[] =
+  AI_TAROT_SPREAD_ORDER.map((id) => ({ ...TAROT_SPREADS[id], id }));
 
 // For untrusted input such as a URL query: only an own spread id counts, so inherited keys
 // like "toString" are rejected along with the free daily card.
