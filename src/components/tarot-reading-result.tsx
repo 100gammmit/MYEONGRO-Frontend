@@ -224,15 +224,15 @@ export function TarotReadingResult({
 
       <div className="result-closing">
         <p className="reading-disclaimer">{result.disclaimer}</p>
-        {record ? record.footer : (
-          <>
-            <div className="result-actions">
-              <Link className="primary-button" href="/tarot">새로운 리딩 시작</Link>
-              <Link className="secondary-button" href="/records">내 기록 보기</Link>
-            </div>
-            <ReadingCrossLink to="saju" />
-          </>
+        {record ? null : (
+          <div className="result-actions">
+            <Link className="primary-button" href="/tarot">새로운 리딩 시작</Link>
+            <Link className="secondary-button" href="/records">내 기록 보기</Link>
+          </div>
         )}
+        {/* Shown on a reopened record too, above its own actions, as the saju result does. */}
+        <ReadingCrossLink to="saju" />
+        {record?.footer}
       </div>
     </article>
   );

@@ -217,7 +217,11 @@ describe("TarotReadingResult", () => {
     expect(screen.getByText("오늘의 리딩")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "기록 삭제" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "새로운 리딩 시작" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /AI 사주 리딩 보기/ })).not.toBeInTheDocument();
+    // A reopened record still offers AI saju, above the record's own delete action.
+    const crossLink = screen.getByRole("link", { name: /AI 사주 리딩 보기/ });
+    expect(crossLink).toHaveAttribute("href", "/saju");
+    expect(crossLink.compareDocumentPosition(screen.getByRole("button", { name: "기록 삭제" })))
+      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("explains a redirected reading above the first card, before anything is revealed", () => {
