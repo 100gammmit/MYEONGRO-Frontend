@@ -41,6 +41,11 @@ describe("ZodiacSignPage", () => {
       "1948무자년", "1960경자년", "1972임자년", "1984갑자년", "1996병자년", "2008무자년", "2020경자년",
     ]);
     expect(screen.getByRole("img", { name: /쥐 자리와 올해의 양 자리 사이: 원진·해/ })).toBeInTheDocument();
+    const share = screen.getByRole("button", { name: "쥐띠 운세 공유하기" });
+    const common = screen.getByRole("heading", { name: "같은 띠 공통 글 안내" });
+    const related = screen.getByRole("heading", { name: "함께 확인하면 좋은 안내" });
+    expect(common.compareDocumentPosition(share) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(share.compareDocumentPosition(related) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("link", { name: "사주 한 해 리포트 보기" })).toHaveAttribute("href", "/saju?report=annual");
     expect(screen.getByRole("link", { name: "지지 자(子) 뜻 보기" })).toHaveAttribute("href", "/saju/dictionary/branches/ja");
     expect(screen.getByText("이 내용은 오락과 자기 성찰을 위한 것으로 전문적인 조언을 대신하지 않아요.")).toBeInTheDocument();

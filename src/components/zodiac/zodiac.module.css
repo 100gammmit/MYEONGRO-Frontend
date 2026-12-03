@@ -72,6 +72,7 @@
 .finderResult strong { font-family: "Noto Serif KR Variable", "마루 부리", serif; font-size: 19px; font-weight: 400; }
 .finderNote { margin: 10px 0 0; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
 
+.share { margin-top: 28px; }
 .related { margin-top: 34px; }
 .related h2 { margin: 0; font-size: 19px; font-weight: 400; }
 .links { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 12px; }
@@ -99,6 +100,7 @@
   .cardSummary { font-size: 13px; }
   .finder { padding: 18px; }
   .finderRow { flex-direction: column; }
+  .share { margin-top: 24px; }
   .start { display: flex; width: 100%; }
 }
 

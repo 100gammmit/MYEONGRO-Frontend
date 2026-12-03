@@ -5,12 +5,15 @@ import type { ZodiacSlug } from "@/domain/zodiac-fortune/slugs";
 // so a question, birth data or a reading ID cannot be passed by accident.
 export type AnalyticsEvent =
   | { name: "daily_card_draw" }
-  | { name: "share"; params: { method: "share_sheet" | "copy_link"; content_type: "daily_card" } }
+  | { name: "share"; params: SharedContent & { method: ShareMethod } }
   | { name: "daily_card_share_view" }
   | { name: "zodiac_fortune_view"; params: { zodiac_sign: ZodiacSlug } }
   | { name: "reading_start" | "reading_complete"; params: ReadingEventParams }
   | { name: "login_start"; params: { method: LoginMethod } }
   | { name: "sign_up"; params: { method?: LoginMethod } };
+
+export type ShareMethod = "share_sheet" | "copy_link";
+export type SharedContent = { content_type: "daily_card" } | { content_type: "zodiac_fortune"; zodiac_sign: ZodiacSlug };
 
 export type LoginMethod = "kakao" | "google";
 

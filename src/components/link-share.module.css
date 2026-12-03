@@ -1,0 +1,28 @@
+/* Shared by every link share button. The status line keeps its height so the "copied" note does
+   not push what follows down; each page places the block with its own class. */
+.share {
+  display: grid;
+  gap: 6px;
+}
+
+.share button {
+  gap: 8px;
+}
+
+.share button[aria-disabled="true"] {
+  cursor: wait;
+}
+
+.shareManual {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.shareStatus {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}

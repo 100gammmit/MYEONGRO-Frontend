@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { Chevron, ZodiacNav, ZodiacYears } from "@/components/zodiac/zodiac-parts";
 import { TrackOnView } from "@/components/track-on-view";
+import { ZodiacShareButton } from "@/components/zodiac/zodiac-share-button";
 import { ZodiacWheel } from "@/components/zodiac/zodiac-wheel";
 import styles from "@/components/zodiac/zodiac.module.css";
 import {
@@ -98,6 +99,8 @@ export default async function ZodiacSignPage({ params }: ZodiacSignPageProps) {
         <h2 id="sign-common">같은 띠 공통 글 안내</h2>
         <p>{YEAR.commonNote}</p>
       </section>
+
+      <ZodiacShareButton name={sign.name} slug={sign.slug} summary={sign.summary} year={YEAR.year} />
 
       <section aria-labelledby="sign-related" className={styles.related}>
         <h2 id="sign-related">함께 확인하면 좋은 안내</h2>
