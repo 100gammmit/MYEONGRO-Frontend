@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import styles from "@/components/daily-card-experience.module.css";
+import styles from "@/components/link-share.module.css";
 import { DailyCardResultCard } from "@/components/daily-card-result-card";
 import { ReadingShell } from "@/components/reading-shell";
 import { TrackOnView } from "@/components/track-on-view";
