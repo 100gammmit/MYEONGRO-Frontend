@@ -116,7 +116,7 @@ export function SignupAgeConfirmation() {
             return;
           }
         }
-        if (await recoverCompletedSignup()) return;
+        if (await recoverCompletedSignup({ countAsNewSignup: false })) return;
         if (response.status === 401 || response.status === 410) {
           setViewState("expired");
           return;
@@ -129,20 +129,22 @@ export function SignupAgeConfirmation() {
       recordSignUp();
       navigateToCompletedSignup(body.next);
     } catch {
-      if (await recoverCompletedSignup()) return;
+      if (await recoverCompletedSignup({ countAsNewSignup: true })) return;
       setErrorMessage("회원 가입을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       setViewState("ready");
     }
   }
 
-  // Counted only when this screen's own submission finished the signup (directly or as found by the
-  // recovery check after it); a page that loads an already completed signup is a revisit, not a new one.
+  // Counted only when this screen's own submission finished the signup: a success response, or a
+  // completed status found after that response was lost in transit. An error answer followed by a
+  // completed status may mean another tab finished it, and a page that loads an already completed
+  // signup is a revisit, so neither counts as a new signup.
   function recordSignUp() {
     const method = loginMethodOf(provider);
     trackEvent({ name: "sign_up", params: method ? { method } : {} });
   }
 
-  async function recoverCompletedSignup(): Promise<boolean> {
+  async function recoverCompletedSignup({ countAsNewSignup }: { countAsNewSignup: boolean }): Promise<boolean> {
     try {
       const response = await fetch("/api/signup", {
         credentials: "same-origin",
@@ -151,7 +153,7 @@ export function SignupAgeConfirmation() {
       if (!response.ok) return false;
       const body = await response.json() as SignupStatusResponse;
       if (body.completed !== true) return false;
-      recordSignUp();
+      if (countAsNewSignup) recordSignUp();
       navigateToCompletedSignup(body.next);
       return true;
     } catch {

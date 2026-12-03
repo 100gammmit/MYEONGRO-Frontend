@@ -199,6 +199,21 @@ describe("SignupAgeConfirmation", () => {
     expect(window.gtag).toHaveBeenCalledWith("event", "sign_up", { method: "google" });
   });
 
+  it("does not count a signup another tab finished when this submission is refused", async () => {
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ pending: true, provider: "kakao" }))
+      .mockResolvedValueOnce(new Response(null, { status: 410 }))
+      .mockResolvedValueOnce(Response.json({ pending: false, completed: true, next: "/records" }));
+
+    render(<SignupAgeConfirmation />);
+
+    await acceptRequiredSignupConfirmations();
+    fireEvent.click(screen.getByRole("button", { name: "동의하고 가입하기" }));
+
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/records"));
+    expect(window.gtag).not.toHaveBeenCalled();
+  });
+
   it("explains that overseas transfer consent is deferred until AI use", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ pending: true, provider: "google" }));
 
