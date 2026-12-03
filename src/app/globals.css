@@ -705,7 +705,6 @@ button.reading-nav-link[aria-expanded="true"] .reading-menu-chevron { transform:
 .empty-state h2 { font-size: 32px; font-weight: 300; }
 .empty-state .result-actions { margin-top: 0; justify-content: center; }
 .empty-state p, .legal p { color: var(--text-muted); line-height: 1.8; margin-bottom: 28px; }
-.auth-resume { margin: 24px 0 0; padding: 14px 18px; border-radius: var(--radius-md); background: var(--surface-tint-2); color: var(--text-primary); font-size: 15px; line-height: 1.6; }
 .auth-options { display: grid; gap: 12px; max-width: 400px; margin-top: 28px; }
 .auth-options .credit-notice { margin: 0; text-align: left; }
 .auth-options .social-button { min-height: 52px; }

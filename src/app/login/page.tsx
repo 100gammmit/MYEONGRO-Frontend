@@ -26,14 +26,6 @@ function signedInDestination(next: string): string {
   return path === "/login" || path.startsWith("/login/") ? "/records" : next;
 }
 
-// Shown only when the login interrupted a reading, so the person knows their choices wait for them.
-function resumeNotice(next: string): string | null {
-  const path = pathOf(next);
-  if (path === "/tarot" || path.startsWith("/tarot/")) return "로그인을 마치면 고르던 타로 리딩으로 돌아가요.";
-  if (path === "/saju" || path.startsWith("/saju/")) return "로그인을 마치면 고르던 사주 리딩으로 돌아가요.";
-  return null;
-}
-
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams;
   const requestedNext = Array.isArray(params.next) ? params.next[0] : params.next;
@@ -46,13 +38,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   const reason = Array.isArray(params.reason) ? params.reason[0] : params.reason;
   const notice = reason ? LOGIN_NOTICES.get(reason) : undefined;
-  const resume = resumeNotice(next);
 
   return (
     <section className="flow-page page-width">
       <h1>로그인</h1>
       <p className="flow-lead">로그인하면 리딩이 기록에 저장되고, 다른 기기에서도 이어서 볼 수 있어요.</p>
-      {resume ? <p className="auth-resume">{resume}</p> : null}
       <div className="auth-options">
         {notice ? <p className="credit-notice" role="alert">{notice}</p> : null}
         <FreeCreditNote />

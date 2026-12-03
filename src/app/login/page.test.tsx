@@ -47,21 +47,15 @@ describe("LoginPage", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it.each([
-    ["/tarot", "고르던 타로 리딩으로 돌아가요"],
-    ["/saju?step=birth", "고르던 사주 리딩으로 돌아가요"],
-  ])("tells a reader interrupted at %s that the reading waits", async (next, message) => {
-    render(await LoginPage({ searchParams: Promise.resolve({ next }) }));
+  it.each(["/tarot", "/saju?step=birth"])(
+    "returns a reader interrupted at %s to the reading without a separate notice",
+    async (next) => {
+      render(await LoginPage({ searchParams: Promise.resolve({ next }) }));
 
-    expect(screen.getByText(new RegExp(message))).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "카카오로 계속" })).toHaveAttribute("data-next", next);
-  });
-
-  it("does not treat a lookalike path as a reading", async () => {
-    render(await LoginPage({ searchParams: Promise.resolve({ next: "/tarotish" }) }));
-
-    expect(screen.queryByText(/리딩으로 돌아가요/)).not.toBeInTheDocument();
-  });
+      expect(screen.getByRole("button", { name: "카카오로 계속" })).toHaveAttribute("data-next", next);
+      expect(screen.queryByText(/리딩으로 돌아가요/)).not.toBeInTheDocument();
+    },
+  );
 
   it("sends someone already signed in to where the login would have gone", async () => {
     mocks.getSessionState.mockResolvedValue({ status: "authenticated", user: { id: "user-1" } });
