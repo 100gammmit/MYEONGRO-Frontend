@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   AWS_PROCESSING_DISCLOSURE,
   CONSENT_DOCUMENT_VERSIONS,
+  MAC_PRIVACY_RELEASE,
   OPENAI_DOMESTIC_PROCESSING_COUNTRIES,
   OPENAI_OVERSEAS_PROCESSING_COUNTRIES,
   OPENAI_PUBLISHED_PROCESSING_COUNTRIES,
@@ -42,8 +43,12 @@ describe("privacy inquiry email processing", () => {
     expect(PRIVACY_INQUIRY_EMAIL_PROCESSING.refusalEffect)
       .toContain("이메일을 통한 문의·권리행사");
     expect(PRIVACY_INQUIRY_EMAIL_PROCESSING.verifiedAt).toBe("2026-10-06");
-    expect(PRIVACY_DOCUMENT_VERSION).toBe("2026-12-04");
-    expect(PRIVACY_DOCUMENT_EFFECTIVE_DATE).toBe("2026-12-04");
+  });
+
+  it("uses the effective date of the selected privacy version", () => {
+    const expectedDate = MAC_PRIVACY_RELEASE?.effectiveDate ?? "2026-12-04";
+    expect(PRIVACY_DOCUMENT_VERSION).toBe(expectedDate);
+    expect(PRIVACY_DOCUMENT_EFFECTIVE_DATE).toBe(expectedDate);
   });
 
   it("separates the operator deadline, administrator recovery and CDPA deletion instruction", () => {

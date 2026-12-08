@@ -1,6 +1,7 @@
 import {
   AI_OVERSEAS_TRANSFER_DOCUMENT_VERSION,
   AWS_MAC_TRANSITION_DISCLOSURE,
+  AWS_PRIVACY_EFFECTIVE_DATE,
   AWS_PROCESSING_DISCLOSURE,
   GOOGLE_ANALYTICS_DISCLOSURE,
   MAC_PRIVACY_RELEASE,
@@ -9,8 +10,6 @@ import {
   OPENAI_PUBLISHED_PROCESSING_COUNTRIES,
   OPENAI_TRANSFER_SNAPSHOT,
   PRIVACY_INQUIRY_EMAIL_PROCESSING,
-  PRIVACY_DOCUMENT_EFFECTIVE_DATE,
-  PRIVACY_DOCUMENT_VERSION,
   TERMS_DOCUMENT_VERSION,
   type ConsentDocumentType as RequiredConsentDocumentType,
 } from "@/domain/consent/documents";
@@ -85,21 +84,19 @@ export function PrivacyDocument({
 }) {
   const Heading = headingLevel;
   const awsDisclosure = macRelease ? AWS_MAC_TRANSITION_DISCLOSURE : AWS_PROCESSING_DISCLOSURE;
+  const effectiveDate = macRelease?.effectiveDate ?? AWS_PRIVACY_EFFECTIVE_DATE;
 
   return (
     <div className="consent-document-content">
-      <DocumentMeta
-        version={macRelease?.effectiveDate ?? PRIVACY_DOCUMENT_VERSION}
-        effectiveDate={macRelease?.effectiveDate ?? PRIVACY_DOCUMENT_EFFECTIVE_DATE}
-      />
+      <DocumentMeta version={effectiveDate} effectiveDate={effectiveDate} />
       <p>서비스 &quot;명로&quot;를 운영하는 {LEGAL_METADATA.operatorName}은 서비스 제공을 위해 필요한 범위에서 개인정보를 처리합니다.</p>
       {macRelease ? (
         <>
           <Heading>백엔드 이전에 따른 변경 사항</Heading>
           <dl>
             <div><dt>변경 전</dt><dd>웹 화면과 API 백엔드를 AWS에서 운영했습니다. Cloudflare는 API 요청 중계에 사용하지 않았습니다.</dd></div>
-            <div><dt>변경 후</dt><dd>웹 화면은 AWS에서 계속 제공하고, API 전환이 완료되면 API 요청은 Cloudflare를 거쳐 명로가 직접 운영하는 국내 서버에서 처리합니다. 문의 메일과 OpenAI의 AI 리딩 처리 경로는 바뀌지 않습니다.</dd></div>
-            <div><dt>적용 시점</dt><dd>이 처리방침의 시행일은 <time dateTime={macRelease.effectiveDate}>{macRelease.effectiveDate}</time>입니다. 새 API 처리 경로는 실제 이전 완료 시점부터 적용하고, 그전까지는 기존 AWS 백엔드 경로를 유지합니다.</dd></div>
+            <div><dt>변경 후</dt><dd>웹 화면은 AWS에서 계속 제공합니다. API 요청은 Cloudflare를 거쳐 명로가 직접 운영하는 국내 서버로 전달됩니다. 문의 메일과 OpenAI의 AI 리딩 처리 경로는 바뀌지 않습니다.</dd></div>
+            <div><dt>적용 시점</dt><dd>이 처리방침의 시행일은 <time dateTime={effectiveDate}>{effectiveDate}</time>입니다. Cloudflare는 시행일이 도래한 뒤 운영 API 주소를 새 경로에 처음 연결하는 때부터 요청을 받습니다. 점검 중에는 일부 API 기능 이용이 일시 제한될 수 있습니다. 명로는 점검이 끝난 뒤 새 서버에서 해당 기능을 엽니다.</dd></div>
           </dl>
         </>
       ) : null}
@@ -198,7 +195,7 @@ export function PrivacyDocument({
               <th scope="row">서비스 보안과 오류·장애 대응</th>
               <td data-label="처리 항목">
                 {macRelease
-                  ? "Mac 운영 로그에는 이벤트 시각, 오류 수준·상태 코드 및 AI 사용량 비율 등 최소 진단 정보만 기록. 기존 AWS 환경에서 생성된 기록에는 장애 대응용 리딩 식별자 등 당시 진단정보가 포함될 수 있음"
+                  ? "Mac은 Spring 이벤트 시각·로그 수준·로거 이름·일일 AI 사용률 경보 수치와 Caddy 오류 상태 등 최소 진단 정보만 기록. 기존 AWS 기록에는 장애 대응용 리딩 식별자 등 당시 진단정보가 포함될 수 있음"
                   : "오류가 발생한 경우의 리딩 식별자, 모델·리딩 종류·종료 사유·응답 크기·토큰 사용량 등 진단정보"}
               </td>
               <td data-label="처리 근거">개인정보 보호법 제15조 제1항 제6호에 따른 서비스의 안정적 운영과 정당한 이익</td>
@@ -252,7 +249,7 @@ export function PrivacyDocument({
             {macRelease ? (
               <tr>
                 <th scope="row">{macRelease.cloudflare.recipient}</th>
-                <td data-label="위탁업무">이전 완료 후 명로 API 요청·응답을 안전하게 중계</td>
+                <td data-label="위탁업무">운영 API 주소 연결 시점부터 명로 API 요청·응답을 안전하게 중계</td>
                 <td data-label="보유·이용기간">{macRelease.cloudflare.retention}</td>
               </tr>
             ) : null}
@@ -312,7 +309,7 @@ export function PrivacyDocument({
           <dl>
             <div><dt>이전받는 자와 연락처</dt><dd>{macRelease.cloudflare.recipient} · {macRelease.cloudflare.contact}</dd></div>
             <div><dt>처리 가능 국가</dt><dd>{macRelease.cloudflare.processingCountries}</dd></div>
-            <div><dt>이전 시기·방법</dt><dd>API 전환 후 브라우저 또는 프런트 서버가 명로 API를 호출할 때, 암호화된 통신으로 Cloudflare 네트워크를 거쳐 명로 서버에 요청과 응답을 중계합니다.</dd></div>
+            <div><dt>이전 시기·방법</dt><dd>운영 API 주소를 Cloudflare 터널에 처음 연결하는 때부터 브라우저 또는 프런트 서버의 API 요청과 응답을 암호화된 통신으로 중계합니다. 새 API 기능이 아직 개방되지 않은 점검 중에도 요청은 Cloudflare에 도달할 수 있습니다.</dd></div>
             <div><dt>처리 항목</dt><dd>접속 IP·요청 경로 등 통신 정보, 로그인 과정의 인증 응답과 세션 쿠키, API 요청·응답에 포함되는 계정·리딩 정보 및 요청 중 일시 처리되는 질문과 출생정보 등입니다. 모든 요청에 이 항목이 포함되는 것은 아닙니다.</dd></div>
             <div><dt>처리 목적·근거</dt><dd>명로 API의 요청·응답 중계와 연결 보호. {macRelease.cloudflare.transferBasis}</dd></div>
             <div><dt>보유·이용 기간</dt><dd>{macRelease.cloudflare.retention} 명로 서버의 7일 로그 기준은 Cloudflare 자체 기록에 적용되지 않습니다.</dd></div>

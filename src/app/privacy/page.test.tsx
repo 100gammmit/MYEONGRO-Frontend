@@ -1,5 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
 import { PrivacyDocument } from "@/components/consent-document-content";
+import {
+  MAC_PRIVACY_RELEASE,
+  PRIVACY_DOCUMENT_EFFECTIVE_DATE,
+  PRIVACY_DOCUMENT_VERSION,
+} from "@/domain/consent/documents";
 import { assertMacPrivacyRelease } from "@/domain/consent/mac-privacy-release";
 import PrivacyPage from "./page";
 
@@ -15,11 +20,16 @@ const exampleMacRelease = {
 };
 
 describe("PrivacyPage", () => {
-  it("keeps the current public policy until the Mac release is approved", () => {
+  it("renders only the selected public policy", () => {
     render(<PrivacyPage />);
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Cloudflare를 통한 API 요청 처리" })).not.toBeInTheDocument();
-    expect(screen.getByText("문서 버전 2026-12-04 · 시행일 2026-12-04")).toBeInTheDocument();
+    const cloudflare = screen.queryByRole("heading", { name: "Cloudflare를 통한 API 요청 처리" });
+    if (MAC_PRIVACY_RELEASE) {
+      expect(cloudflare).toBeInTheDocument();
+    } else {
+      expect(cloudflare).not.toBeInTheDocument();
+    }
+    expect(screen.getByText(`문서 버전 ${PRIVACY_DOCUMENT_VERSION} · 시행일 ${PRIVACY_DOCUMENT_EFFECTIVE_DATE}`)).toBeInTheDocument();
   });
 
   it("renders the Mac disclosure without mixing processors or retention periods", () => {
@@ -28,6 +38,7 @@ describe("PrivacyPage", () => {
     expect(screen.getByText("2099-01-01", { selector: "time" })).toHaveAttribute("datetime", "2099-01-01");
     expect(screen.getByText("변경 전", { selector: "dt" })).toBeInTheDocument();
     expect(screen.getByText("변경 후", { selector: "dt" })).toBeInTheDocument();
+    expect(screen.getByText(/운영 API 주소를 Cloudflare 터널에 처음 연결/)).toHaveTextContent("점검 중에도 요청은 Cloudflare에 도달");
     const directTable = screen.getByRole("table", { name: "명로가 직접 이용하는 개인정보 처리 수탁자" });
     expect(within(directTable).getByRole("row", { name: /검토용 합성 법인.*합성 공급자 보유 조건/ })).toBeInTheDocument();
     expect(within(directTable).getByRole("row", { name: /Amazon Web Services Korea LLC/ })).toHaveTextContent("Front 호스팅·콘텐츠 전송·API 요청 중계");
@@ -64,8 +75,9 @@ describe("PrivacyPage", () => {
     }
   });
 
-  it("describes the available account deletion control", () => {
-    render(<PrivacyPage />);
+  it("keeps AWS-era privacy disclosures available for the pre-cutover policy", () => {
+    render(<PrivacyDocument macRelease={null} />);
+    expect(screen.queryByRole("heading", { name: "Cloudflare를 통한 API 요청 처리" })).not.toBeInTheDocument();
 
     expect(screen.getByText(/계정 설정에서 저장한 리딩의 삭제, 계정 삭제와 AI 국외이전 동의 철회를 직접 할 수 있습니다/))
       .toBeInTheDocument();

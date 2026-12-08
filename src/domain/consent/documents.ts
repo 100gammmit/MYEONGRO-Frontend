@@ -2,7 +2,7 @@ import { LEGAL_METADATA } from "./legal-metadata";
 import { getPublishedMacPrivacyRelease } from "./mac-privacy-release";
 
 export const TERMS_DOCUMENT_VERSION = "2026-09-27";
-const AWS_PRIVACY_EFFECTIVE_DATE = "2026-12-04";
+export const AWS_PRIVACY_EFFECTIVE_DATE = "2026-12-04";
 export const MAC_PRIVACY_RELEASE = getPublishedMacPrivacyRelease(AWS_PRIVACY_EFFECTIVE_DATE);
 export const PRIVACY_DOCUMENT_EFFECTIVE_DATE = MAC_PRIVACY_RELEASE?.effectiveDate ?? AWS_PRIVACY_EFFECTIVE_DATE;
 export const PRIVACY_DOCUMENT_VERSION = PRIVACY_DOCUMENT_EFFECTIVE_DATE;
