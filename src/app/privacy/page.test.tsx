@@ -20,15 +20,22 @@ const exampleMacRelease = {
 };
 
 describe("PrivacyPage", () => {
-  it("renders only the selected public policy", () => {
-    render(<PrivacyPage />);
+  it("renders only the selected public policy", async () => {
+    render(await PrivacyPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     const cloudflare = screen.queryByRole("heading", { name: "Cloudflare를 통한 API 요청 처리" });
     if (MAC_PRIVACY_RELEASE) {
       expect(cloudflare).toBeInTheDocument();
     } else {
       expect(cloudflare).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /이전 개인정보 처리방침|판 전문 보기/ })).not.toBeInTheDocument();
     }
+    expect(screen.getByText(`문서 버전 ${PRIVACY_DOCUMENT_VERSION} · 시행일 ${PRIVACY_DOCUMENT_EFFECTIVE_DATE}`)).toBeInTheDocument();
+  });
+
+  it("does not use an unknown URL version to select other content", async () => {
+    render(await PrivacyPage({ searchParams: Promise.resolve({ version: "2099-12-29" }) }));
+    expect(screen.getByRole("heading", { level: 1, name: "개인정보 처리방침" })).toBeInTheDocument();
     expect(screen.getByText(`문서 버전 ${PRIVACY_DOCUMENT_VERSION} · 시행일 ${PRIVACY_DOCUMENT_EFFECTIVE_DATE}`)).toBeInTheDocument();
   });
 
@@ -63,8 +70,8 @@ describe("PrivacyPage", () => {
     }, "2026-12-04")).toThrow();
   });
 
-  it("separates the general contact from the rights request address", () => {
-    render(<PrivacyPage />);
+  it("separates the general contact from the rights request address", async () => {
+    render(await PrivacyPage({ searchParams: Promise.resolve({}) }));
     for (const [label, address] of [
       ["일반 문의", "contact@myeongro.com"],
       ["개인정보 권리행사", "privacy@myeongro.com"],
