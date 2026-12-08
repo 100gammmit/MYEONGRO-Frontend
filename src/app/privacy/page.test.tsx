@@ -1,7 +1,57 @@
 import { render, screen, within } from "@testing-library/react";
+import { PrivacyDocument } from "@/components/consent-document-content";
+import { assertMacPrivacyRelease } from "@/domain/consent/mac-privacy-release";
 import PrivacyPage from "./page";
 
+const exampleMacRelease = {
+  effectiveDate: "2099-01-01",
+  cloudflare: {
+    recipient: "검토용 합성 법인",
+    contact: "support@example.test",
+    processingCountries: "합성 처리 국가",
+    transferBasis: "합성 이전 근거",
+    retention: "합성 공급자 보유 조건",
+  },
+};
+
 describe("PrivacyPage", () => {
+  it("keeps the current public policy until the Mac release is approved", () => {
+    render(<PrivacyPage />);
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Cloudflare를 통한 API 요청 처리" })).not.toBeInTheDocument();
+    expect(screen.getByText("문서 버전 2026-12-04 · 시행일 2026-12-04")).toBeInTheDocument();
+  });
+
+  it("renders the Mac disclosure without mixing processors or retention periods", () => {
+    render(<PrivacyDocument macRelease={exampleMacRelease} />);
+    expect(screen.getByText("문서 버전 2099-01-01 · 시행일 2099-01-01")).toBeInTheDocument();
+    expect(screen.getByText("2099-01-01", { selector: "time" })).toHaveAttribute("datetime", "2099-01-01");
+    expect(screen.getByText("변경 전", { selector: "dt" })).toBeInTheDocument();
+    expect(screen.getByText("변경 후", { selector: "dt" })).toBeInTheDocument();
+    const directTable = screen.getByRole("table", { name: "명로가 직접 이용하는 개인정보 처리 수탁자" });
+    expect(within(directTable).getByRole("row", { name: /검토용 합성 법인.*합성 공급자 보유 조건/ })).toBeInTheDocument();
+    expect(within(directTable).getByRole("row", { name: /Amazon Web Services Korea LLC/ })).toHaveTextContent("Front 호스팅·콘텐츠 전송·API 요청 중계");
+    expect(screen.getByRole("link", { name: "AWS의 현재 엣지 로케이션 목록" })).toBeInTheDocument();
+    const aiTable = screen.getByRole("table", { name: "OpenAI API 외부 처리자와 처리 가능 국가" });
+    expect(within(aiTable).getByRole("row", { name: /동적 네트워크 처리.*Cloudflare, Ltd./ })).toBeInTheDocument();
+    expect(within(aiTable).queryByText(exampleMacRelease.cloudflare.recipient)).not.toBeInTheDocument();
+    expect(screen.getByText(/Mac의 Spring·Caddy 로그는 최대 7일/)).toHaveTextContent("Cloudflare 보유분은 별도");
+    expect(screen.getByText(/Mac 운영 로그는 7일을 지나면/)).toHaveTextContent("AWS CloudWatch 기록은 최대 30일");
+    expect(screen.getByText(/Mac 데이터베이스에는 정기 백업을 만들지 않습니다/)).toBeInTheDocument();
+    const refusal = screen.getByText("거부 방법·효과", { selector: "dt" }).parentElement!;
+    expect(within(refusal).getByRole("link", { name: "privacy@myeongro.com" })).toHaveAttribute("href", "mailto:privacy@myeongro.com");
+  });
+
+  it("rejects invalid dates and unresolved Cloudflare disclosure fields", () => {
+    expect(() => assertMacPrivacyRelease(exampleMacRelease, "2026-12-04")).not.toThrow();
+    expect(() => assertMacPrivacyRelease({ ...exampleMacRelease, effectiveDate: "2099-02-30" }, "2026-12-04")).toThrow();
+    expect(() => assertMacPrivacyRelease({ ...exampleMacRelease, effectiveDate: "2026-12-04" }, "2026-12-04")).toThrow();
+    expect(() => assertMacPrivacyRelease({
+      ...exampleMacRelease,
+      cloudflare: { ...exampleMacRelease.cloudflare, processingCountries: "미확인" },
+    }, "2026-12-04")).toThrow();
+  });
+
   it("separates the general contact from the rights request address", () => {
     render(<PrivacyPage />);
     for (const [label, address] of [

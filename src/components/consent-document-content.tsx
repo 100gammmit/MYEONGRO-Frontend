@@ -1,7 +1,9 @@
 import {
   AI_OVERSEAS_TRANSFER_DOCUMENT_VERSION,
+  AWS_MAC_TRANSITION_DISCLOSURE,
   AWS_PROCESSING_DISCLOSURE,
   GOOGLE_ANALYTICS_DISCLOSURE,
+  MAC_PRIVACY_RELEASE,
   OPENAI_DOMESTIC_PROCESSING_COUNTRIES,
   OPENAI_OVERSEAS_PROCESSING_COUNTRIES,
   OPENAI_PUBLISHED_PROCESSING_COUNTRIES,
@@ -13,6 +15,7 @@ import {
   type ConsentDocumentType as RequiredConsentDocumentType,
 } from "@/domain/consent/documents";
 import { LEGAL_METADATA } from "@/domain/consent/legal-metadata";
+import type { MacPrivacyRelease } from "@/domain/consent/mac-privacy-release";
 
 export type ConsentDocumentType = RequiredConsentDocumentType | "privacy";
 
@@ -70,10 +73,36 @@ export function ConsentDocumentContent({
     );
   }
 
+  return <PrivacyDocument headingLevel={headingLevel} />;
+}
+
+export function PrivacyDocument({
+  headingLevel = "h2",
+  macRelease = MAC_PRIVACY_RELEASE,
+}: {
+  headingLevel?: "h2" | "h3";
+  macRelease?: MacPrivacyRelease | null;
+}) {
+  const Heading = headingLevel;
+  const awsDisclosure = macRelease ? AWS_MAC_TRANSITION_DISCLOSURE : AWS_PROCESSING_DISCLOSURE;
+
   return (
     <div className="consent-document-content">
-      <DocumentMeta version={PRIVACY_DOCUMENT_VERSION} effectiveDate={PRIVACY_DOCUMENT_EFFECTIVE_DATE} />
+      <DocumentMeta
+        version={macRelease?.effectiveDate ?? PRIVACY_DOCUMENT_VERSION}
+        effectiveDate={macRelease?.effectiveDate ?? PRIVACY_DOCUMENT_EFFECTIVE_DATE}
+      />
       <p>서비스 &quot;명로&quot;를 운영하는 {LEGAL_METADATA.operatorName}은 서비스 제공을 위해 필요한 범위에서 개인정보를 처리합니다.</p>
+      {macRelease ? (
+        <>
+          <Heading>백엔드 이전에 따른 변경 사항</Heading>
+          <dl>
+            <div><dt>변경 전</dt><dd>웹 화면과 API 백엔드를 AWS에서 운영했습니다. Cloudflare는 API 요청 중계에 사용하지 않았습니다.</dd></div>
+            <div><dt>변경 후</dt><dd>웹 화면은 AWS에서 계속 제공하고, API 전환이 완료되면 API 요청은 Cloudflare를 거쳐 명로가 직접 운영하는 국내 서버에서 처리합니다. 문의 메일과 OpenAI의 AI 리딩 처리 경로는 바뀌지 않습니다.</dd></div>
+            <div><dt>적용 시점</dt><dd>이 처리방침의 시행일은 <time dateTime={macRelease.effectiveDate}>{macRelease.effectiveDate}</time>입니다. 새 API 처리 경로는 실제 이전 완료 시점부터 적용하고, 그전까지는 기존 AWS 백엔드 경로를 유지합니다.</dd></div>
+          </dl>
+        </>
+      ) : null}
       <Heading>개인정보 처리 항목과 보유기간</Heading>
       <div className="consent-table-wrapper">
         <table className="consent-processing-table">
@@ -167,9 +196,15 @@ export function ConsentDocumentContent({
             </tr>
             <tr>
               <th scope="row">서비스 보안과 오류·장애 대응</th>
-              <td data-label="처리 항목">오류가 발생한 경우의 리딩 식별자, 모델·리딩 종류·종료 사유·응답 크기·토큰 사용량 등 진단정보</td>
+              <td data-label="처리 항목">
+                {macRelease
+                  ? "Mac 운영 로그에는 이벤트 시각, 오류 수준·상태 코드 및 AI 사용량 비율 등 최소 진단 정보만 기록. 기존 AWS 환경에서 생성된 기록에는 장애 대응용 리딩 식별자 등 당시 진단정보가 포함될 수 있음"
+                  : "오류가 발생한 경우의 리딩 식별자, 모델·리딩 종류·종료 사유·응답 크기·토큰 사용량 등 진단정보"}
+              </td>
               <td data-label="처리 근거">개인정보 보호법 제15조 제1항 제6호에 따른 서비스의 안정적 운영과 정당한 이익</td>
-              <td data-label="보유기간·삭제 기준">명로는 로그 event 시각부터 최대 30일 동안만 운영 조회·이용. 30일 경과 시 CloudWatch 보유 정책에 따라 만료·삭제 대상으로 표시되며, 공급자 시스템의 물리적 삭제는 통상 추가 72시간 이내에 처리되나 드물게 더 오래 걸릴 수 있음</td>
+              <td data-label="보유기간·삭제 기준">
+                {macRelease ? "Mac의 Spring·Caddy 로그는 최대 7일 동안 운영 조회·이용하며 만료 파일은 자동 정리. 기존 AWS CloudWatch 기록과 Cloudflare 보유분은 별도 기준 적용" : "명로는 로그 event 시각부터 최대 30일 동안만 운영 조회·이용. 30일 경과 시 CloudWatch 보유 정책에 따라 만료·삭제 대상으로 표시되며, 공급자 시스템의 물리적 삭제는 통상 추가 72시간 이내에 처리되나 드물게 더 오래 걸릴 수 있음"}
+              </td>
             </tr>
             <tr>
               <th scope="row">로그인과 무료 만세력 요청 남용 방지</th>
@@ -192,7 +227,9 @@ export function ConsentDocumentContent({
           </tbody>
         </table>
       </div>
-      <p>운영 데이터베이스에서는 즉시 삭제되며 서비스에서 개별 복구할 수 없습니다. 재해복구용 자동 백업에는 최대 7일간 잔존할 수 있고, 해당 기간이 지나면 자동 삭제됩니다.</p>
+      {macRelease
+        ? <p>운영 데이터베이스에서 삭제한 정보는 서비스에서 개별 복구할 수 없습니다. 이전이 완료된 Mac 데이터베이스에는 정기 백업을 만들지 않습니다. 전환기에 기존 AWS 재해복구용 자동 백업에는 해당 AWS 백업 정책에 따라 최대 7일간 잔존할 수 있습니다.</p>
+        : <p>운영 데이터베이스에서는 즉시 삭제되며 서비스에서 개별 복구할 수 없습니다. 재해복구용 자동 백업에는 최대 7일간 잔존할 수 있고, 해당 기간이 지나면 자동 삭제됩니다.</p>}
       <p>원본 출생정보는 사주 계산과 AI에 전달할 최소 계산정보 생성 과정에서만 일시적으로 처리합니다. 무료 만세력 계산도 같은 방식으로 요청 처리 중에만 사용하고 계정과 연결하지 않습니다. 질문·선택지·관심 분야와 원본 출생정보는 명로 데이터베이스와 운영 로그에 남기지 않습니다.</p>
       <Heading>개인정보 처리업무 위탁</Heading>
       <p>명로는 서비스 제공에 필요한 다음 업무를 외부 사업자에게 위탁합니다. 수탁자가 업무에 필요한 범위를 넘어 개인정보를 처리하지 않도록 계약과 서비스 설정을 통해 관리합니다.</p>
@@ -208,10 +245,17 @@ export function ConsentDocumentContent({
           </thead>
           <tbody>
             <tr>
-              <th scope="row">{AWS_PROCESSING_DISCLOSURE.processor.name}</th>
-              <td data-label="위탁업무">{AWS_PROCESSING_DISCLOSURE.outsourcedTasks}</td>
-              <td data-label="보유·이용기간">요청 중계 정보는 요청 처리에 필요한 동안, 저장 정보는 위 처리 항목별 보유기간 동안</td>
+              <th scope="row">{awsDisclosure.processor.name}</th>
+              <td data-label="위탁업무">{awsDisclosure.outsourcedTasks}</td>
+              <td data-label="보유·이용기간">{macRelease ? awsDisclosure.retention : "요청 중계 정보는 요청 처리에 필요한 동안, 저장 정보는 위 처리 항목별 보유기간 동안"}</td>
             </tr>
+            {macRelease ? (
+              <tr>
+                <th scope="row">{macRelease.cloudflare.recipient}</th>
+                <td data-label="위탁업무">이전 완료 후 명로 API 요청·응답을 안전하게 중계</td>
+                <td data-label="보유·이용기간">{macRelease.cloudflare.retention}</td>
+              </tr>
+            ) : null}
             <tr>
               <th scope="row">{OPENAI_TRANSFER_SNAPSHOT.directRecipient.name}</th>
               <td data-label="위탁업무">이용자가 요청한 AI 타로·사주 리딩 생성</td>
@@ -238,19 +282,21 @@ export function ConsentDocumentContent({
         에서 확인할 수 있고, OpenAI의 처리자는 아래 표에서 확인할 수 있습니다.
       </p>
       <Heading>AWS 인프라의 국외 처리</Heading>
-      <p>명로의 주된 Front 서버·Backend·세션·데이터베이스·운영 로그 처리 및 저장 위치는 대한민국 서울 리전입니다. 다만 Front 콘텐츠 전송과 API 요청 중계 과정에서는 이용자 접속 위치에 따라 국외의 AWS CloudFront 엣지 로케이션과 AWS가 공개한 서비스 제공 계열사·하위처리자가 관여할 수 있습니다. 모든 이용자 요청이 국외에서 처리되는 것은 아닙니다.</p>
+      {macRelease
+        ? <p>이전 후에도 웹 화면의 호스팅·콘텐츠 전송과 프런트의 API 중계에는 AWS를 사용합니다. 기존 AWS 백엔드는 전환 완료 전까지 유지됩니다. 전환 후에도 기존 데이터베이스·백업·CloudWatch 기록은 폐기 또는 보유기간 만료와 삭제가 완료될 때까지 전환기 보유분으로 관리합니다.</p>
+        : <p>명로의 주된 Front 서버·Backend·세션·데이터베이스·운영 로그 처리 및 저장 위치는 대한민국 서울 리전입니다. 다만 Front 콘텐츠 전송과 API 요청 중계 과정에서는 이용자 접속 위치에 따라 국외의 AWS CloudFront 엣지 로케이션과 AWS가 공개한 서비스 제공 계열사·하위처리자가 관여할 수 있습니다. 모든 이용자 요청이 국외에서 처리되는 것은 아닙니다.</p>}
       <dl>
-        <div><dt>수탁자</dt><dd>{AWS_PROCESSING_DISCLOSURE.processor.name}</dd></div>
-        <div><dt>주소</dt><dd>{AWS_PROCESSING_DISCLOSURE.processor.address}</dd></div>
-        <div><dt>개인정보 문의</dt><dd>{AWS_PROCESSING_DISCLOSURE.processor.contact}</dd></div>
-        <div><dt>주된 처리 위치</dt><dd>{AWS_PROCESSING_DISCLOSURE.primaryProcessingLocation}</dd></div>
-        <div><dt>추가 처리 가능 위치</dt><dd>{AWS_PROCESSING_DISCLOSURE.dynamicProcessingLocation}</dd></div>
-        <div><dt>처리 항목</dt><dd>{AWS_PROCESSING_DISCLOSURE.transferItems}</dd></div>
-        <div><dt>시기·방법</dt><dd>{AWS_PROCESSING_DISCLOSURE.method}</dd></div>
-        <div><dt>목적</dt><dd>{AWS_PROCESSING_DISCLOSURE.outsourcedTasks}</dd></div>
-        <div><dt>보유·이용 기간</dt><dd>{AWS_PROCESSING_DISCLOSURE.retention}</dd></div>
-        <div><dt>거부 방법·절차</dt><dd>{AWS_PROCESSING_DISCLOSURE.refusalMethod}</dd></div>
-        <div><dt>거부 효과</dt><dd>{AWS_PROCESSING_DISCLOSURE.refusalEffect}</dd></div>
+        <div><dt>수탁자</dt><dd>{awsDisclosure.processor.name}</dd></div>
+        <div><dt>주소</dt><dd>{awsDisclosure.processor.address}</dd></div>
+        <div><dt>개인정보 문의</dt><dd>{awsDisclosure.processor.contact}</dd></div>
+        <div><dt>주된 처리 위치</dt><dd>{awsDisclosure.primaryProcessingLocation}</dd></div>
+        <div><dt>추가 처리 가능 위치</dt><dd>{awsDisclosure.dynamicProcessingLocation}</dd></div>
+        <div><dt>처리 항목</dt><dd>{awsDisclosure.transferItems}</dd></div>
+        <div><dt>시기·방법</dt><dd>{awsDisclosure.method}</dd></div>
+        <div><dt>목적</dt><dd>{awsDisclosure.outsourcedTasks}</dd></div>
+        <div><dt>보유·이용 기간</dt><dd>{awsDisclosure.retention}</dd></div>
+        <div><dt>거부 방법·절차</dt><dd>{awsDisclosure.refusalMethod}</dd></div>
+        <div><dt>거부 효과</dt><dd>{awsDisclosure.refusalEffect}</dd></div>
       </dl>
       <p>
         위 AWS 국외 처리는 서비스 계약의 이행을 위한 처리위탁·보관에 해당하며, 개인정보 보호법 제28조의8 제1항 제3호 가목에 따라 이 처리방침으로 공개합니다. CloudFront의 처리 국가는 이용자 접속 위치와 AWS 네트워크 운영에 따라 달라질 수 있으며, {" "}
@@ -259,6 +305,22 @@ export function ConsentDocumentContent({
         </a>
         에서 확인할 수 있습니다. AWS 정보 최종 확인일은 {AWS_PROCESSING_DISCLOSURE.verifiedAt}입니다.
       </p>
+      {macRelease ? (
+        <>
+          <Heading>Cloudflare를 통한 API 요청 처리</Heading>
+          <p>Cloudflare는 명로가 API 중계를 위해 직접 이용하는 수탁자입니다. 아래 OpenAI API 처리자 목록의 Cloudflare는 OpenAI가 이용하는 하위처리자로, 이 중계와 별개입니다.</p>
+          <dl>
+            <div><dt>이전받는 자와 연락처</dt><dd>{macRelease.cloudflare.recipient} · {macRelease.cloudflare.contact}</dd></div>
+            <div><dt>처리 가능 국가</dt><dd>{macRelease.cloudflare.processingCountries}</dd></div>
+            <div><dt>이전 시기·방법</dt><dd>API 전환 후 브라우저 또는 프런트 서버가 명로 API를 호출할 때, 암호화된 통신으로 Cloudflare 네트워크를 거쳐 명로 서버에 요청과 응답을 중계합니다.</dd></div>
+            <div><dt>처리 항목</dt><dd>접속 IP·요청 경로 등 통신 정보, 로그인 과정의 인증 응답과 세션 쿠키, API 요청·응답에 포함되는 계정·리딩 정보 및 요청 중 일시 처리되는 질문과 출생정보 등입니다. 모든 요청에 이 항목이 포함되는 것은 아닙니다.</dd></div>
+            <div><dt>처리 목적·근거</dt><dd>명로 API의 요청·응답 중계와 연결 보호. {macRelease.cloudflare.transferBasis}</dd></div>
+            <div><dt>보유·이용 기간</dt><dd>{macRelease.cloudflare.retention} 명로 서버의 7일 로그 기준은 Cloudflare 자체 기록에 적용되지 않습니다.</dd></div>
+            <div><dt>거부 방법·효과</dt><dd>API 기능 사용을 중단하여 이전을 거부할 수 있습니다. 이 경우 로그인·계정 기능·리딩 등 API가 필요한 기능은 이용할 수 없습니다. 개인정보 권리행사와 계정 삭제 요청은 <a href={`mailto:${LEGAL_METADATA.privacyEmail}`}>{LEGAL_METADATA.privacyEmail}</a>로 할 수 있습니다.</dd></div>
+          </dl>
+          <p>명로는 API 응답을 Cloudflare 캐시에 저장하거나 API 요청 로그를 외부 저장소로 내보내도록 설정하지 않습니다. 자세한 공급자 기준은 <a href="https://www.cloudflare.com/trust-hub/south-korea-pipa/" rel="noreferrer" target="_blank">Cloudflare 한국 개인정보 보호법 안내</a>를 참고할 수 있습니다.</p>
+        </>
+      ) : null}
       <PrivacyInquiryEmailOverseasDetails headingLevel={headingLevel} />
       <Heading>Google Analytics 방문 통계의 국외 처리</Heading>
       <p>명로는 방문자 수와 유입 경로, 주요 기능의 이용 횟수를 파악해 서비스를 개선하기 위해 Google Analytics를 사용합니다. 이용자가 명로 페이지를 열면 브라우저가 Google Analytics 쿠키를 저장하고 아래 정보를 Google로 직접 전송합니다. 명로는 Google 신호와 광고 개인화 기능을 사용하지 않으며, Google Analytics 정보를 광고에 이용하지 않습니다.</p>
@@ -295,7 +357,9 @@ export function ConsentDocumentContent({
       <AiOverseasTransferDetails headingLevel={headingLevel} />
       <Heading>개인정보 파기 절차와 방법</Heading>
       <p>보유기간이 끝나거나 처리 목적이 달성된 개인정보는 지체 없이 파기 대상으로 확정합니다. 이용자가 개별 리딩이나 계정을 삭제하면 운영 데이터베이스의 관련 레코드를 복구 유예 없이 영구 삭제하고, 계정 삭제 시 Redis 세션과 현재 브라우저의 해당 계정 오늘의 카드 값도 삭제합니다. 질문·선택지·관심 분야와 원본 출생정보는 요청 처리가 끝나면 별도로 보유하지 않습니다.</p>
-      <p>전자적 기록은 해당 저장소의 삭제 기능으로 복구 대상에서 제거합니다. 재해복구용 자동 백업은 최대 7일, 운영 로그는 명로의 운영 조회·이용 기준 최대 30일이 지나면 각 인프라의 보유 정책에 따라 만료·삭제됩니다. 외부 처리자의 자체 보유분은 위 수탁·국외이전 항목에 적힌 기준을 따릅니다.</p>
+      {macRelease
+        ? <p>전자적 기록은 해당 저장소의 삭제 기능으로 복구 대상에서 제거합니다. Mac 운영 로그는 7일을 지나면 조회·이용하지 않으며 만료 파일을 정리합니다. 기존 AWS CloudWatch 기록은 최대 30일 동안만 운영 조회·이용하고, 만료·삭제 대상으로 표시된 후 공급자의 물리적 삭제에는 통상 추가 72시간이 걸리며 더 오래 걸릴 수 있습니다. 기존 AWS 백업과 외부 사업자가 별도로 보유하는 기록은 각각의 보유·삭제 기준을 따릅니다.</p>
+        : <p>전자적 기록은 해당 저장소의 삭제 기능으로 복구 대상에서 제거합니다. 재해복구용 자동 백업은 최대 7일, 운영 로그는 명로의 운영 조회·이용 기준 최대 30일이 지나면 각 인프라의 보유 정책에 따라 만료·삭제됩니다. 외부 처리자의 자체 보유분은 위 수탁·국외이전 항목에 적힌 기준을 따릅니다.</p>}
       <Heading>이용자 권리와 이의제기</Heading>
       <p>이용자는 계정 설정에서 저장한 리딩의 삭제, 계정 삭제와 AI 국외이전 동의 철회를 직접 할 수 있습니다. 개인정보의 열람·정정·삭제·처리정지, 동의 철회와 처리 결과에 대한 이의제기는 <a href={`mailto:${LEGAL_METADATA.privacyEmail}`}>{LEGAL_METADATA.privacyEmail}</a>로 요청할 수 있습니다. 이 주소로 보낸 메일은 Google Workspace에서 직접 수신·저장·회신하며, 세부 내용은 위 문의 이메일(일반 문의·개인정보 권리행사) 국외 처리 항목을 따릅니다. 명로는 본인 여부를 확인한 뒤 관련 법령에 따라 처리하고, 요청을 전부 또는 일부 받아들이기 어려운 경우에는 그 사유와 이의제기 방법을 안내합니다.</p>
       <p>

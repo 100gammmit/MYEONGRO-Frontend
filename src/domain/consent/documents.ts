@@ -1,8 +1,11 @@
 import { LEGAL_METADATA } from "./legal-metadata";
+import { getPublishedMacPrivacyRelease } from "./mac-privacy-release";
 
 export const TERMS_DOCUMENT_VERSION = "2026-09-27";
-export const PRIVACY_DOCUMENT_VERSION = "2026-12-04";
-export const PRIVACY_DOCUMENT_EFFECTIVE_DATE = "2026-12-04";
+const AWS_PRIVACY_EFFECTIVE_DATE = "2026-12-04";
+export const MAC_PRIVACY_RELEASE = getPublishedMacPrivacyRelease(AWS_PRIVACY_EFFECTIVE_DATE);
+export const PRIVACY_DOCUMENT_EFFECTIVE_DATE = MAC_PRIVACY_RELEASE?.effectiveDate ?? AWS_PRIVACY_EFFECTIVE_DATE;
+export const PRIVACY_DOCUMENT_VERSION = PRIVACY_DOCUMENT_EFFECTIVE_DATE;
 export const AI_OVERSEAS_TRANSFER_DOCUMENT_VERSION = "2026-09-25";
 
 export const AWS_PROCESSING_DISCLOSURE = {
@@ -34,6 +37,18 @@ export const AWS_PROCESSING_DISCLOSURE = {
     `서비스 이용 전에는 접속을 중단하고, 이용 중에는 계정 설정에서 계정을 삭제하거나 개인정보 권리행사 이메일(${LEGAL_METADATA.privacyEmail})로 요청`,
   refusalEffect:
     `AWS 인프라는 명로 서비스 제공에 필수이므로 국외 처리를 거부하면 명로의 웹 서비스 전체를 이용할 수 없음. 다만 개인정보 권리행사 이메일(${LEGAL_METADATA.privacyEmail})을 통한 권리행사와 계정 삭제 요청은 가능`,
+} as const;
+
+export const AWS_MAC_TRANSITION_DISCLOSURE = {
+  ...AWS_PROCESSING_DISCLOSURE,
+  outsourcedTasks:
+    "Front 호스팅·콘텐츠 전송·API 요청 중계. 백엔드 전환 전까지 Backend·세션·데이터베이스·자동 백업·운영 로그 인프라 제공",
+  primaryProcessingLocation:
+    "대한민국 서울 리전(ap-northeast-2)의 Front 서버(Amplify), 전환 전의 AWS 백엔드와 전환기에 남아 있는 AWS 백엔드 기록",
+  transferItems:
+    "웹 콘텐츠 전송·API 요청 중계에 필요한 서비스 요청·응답, 세션 식별자 및 해당 요청에 포함된 개인정보. 전환 전 AWS 백엔드에서 처리한 계정·리딩 등 저장 항목과 운영 로그는 전환기 보유분에 포함",
+  retention:
+    "요청 중계는 요청 처리에 필요한 동안. 기존 AWS 데이터베이스·자동 백업 및 CloudWatch 기록은 폐기 또는 해당 보유 정책에 따른 삭제가 완료될 때까지 전환기 기준으로 관리",
 } as const;
 
 // Google Analytics 4 visit statistics. The Front sends only cleaned addresses and fixed event names
