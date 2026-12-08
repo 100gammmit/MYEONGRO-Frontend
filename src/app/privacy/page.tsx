@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PrivacyDocument } from "@/components/consent-document-content";
 import { AWS_PRIVACY_EFFECTIVE_DATE, MAC_PRIVACY_RELEASE } from "@/domain/consent/documents";
+import { getPublishedAwsPrivacyArchiveEnd } from "@/domain/consent/mac-privacy-release";
 import { publicPageMetadata } from "@/infrastructure/site-metadata";
+import { AwsPrivacy20261204 } from "./aws-2026-12-04";
 
 const currentMetadata = publicPageMetadata(
   "/privacy",
@@ -12,8 +14,10 @@ const currentMetadata = publicPageMetadata(
 
 type PrivacyPageProps = { searchParams: Promise<{ version?: string | string[] }> };
 
+const awsArchiveEnd = getPublishedAwsPrivacyArchiveEnd();
+
 function isPreviousVersion(version: string | string[] | undefined) {
-  return MAC_PRIVACY_RELEASE !== null && version === AWS_PRIVACY_EFFECTIVE_DATE;
+  return awsArchiveEnd !== null && version === AWS_PRIVACY_EFFECTIVE_DATE;
 }
 
 export async function generateMetadata({ searchParams }: PrivacyPageProps): Promise<Metadata> {
@@ -26,23 +30,21 @@ export async function generateMetadata({ searchParams }: PrivacyPageProps): Prom
 
 export default async function PrivacyPage({ searchParams }: PrivacyPageProps) {
   const showingPrevious = isPreviousVersion((await searchParams).version);
-  const release = MAC_PRIVACY_RELEASE;
-
   return (
     <article className="flow-page page-width legal">
       <h1>{showingPrevious ? `이전 개인정보 처리방침 (${AWS_PRIVACY_EFFECTIVE_DATE}판)` : "개인정보 처리방침"}</h1>
       {showingPrevious && <p><Link href="/privacy">최신 개인정보 처리방침 보기</Link></p>}
-      {release && (
+      {awsArchiveEnd && (
         <section>
           <h2>{showingPrevious ? "이전판 적용기간" : "이전 개인정보 처리방침"}</h2>
           {!showingPrevious && (
             <p><Link href={`/privacy?version=${AWS_PRIVACY_EFFECTIVE_DATE}`}>개인정보 처리방침 {AWS_PRIVACY_EFFECTIVE_DATE}판 전문 보기</Link></p>
           )}
           <p>적용기간: <time dateTime={AWS_PRIVACY_EFFECTIVE_DATE}>{AWS_PRIVACY_EFFECTIVE_DATE}</time>부터{" "}
-            <time dateTime={release.effectiveDate}>{release.effectiveDate}</time> 새 방침 시행 전까지 (한국 시간)</p>
+            <time dateTime={awsArchiveEnd}>{awsArchiveEnd}</time> 시행 직전까지 (한국 시간)</p>
         </section>
       )}
-      <PrivacyDocument macRelease={showingPrevious ? null : release} />
+      {showingPrevious ? <AwsPrivacy20261204 /> : <PrivacyDocument macRelease={MAC_PRIVACY_RELEASE} />}
     </article>
   );
 }

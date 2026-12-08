@@ -9,10 +9,19 @@ export type MacPrivacyRelease = Readonly<{
   }>;
 }>;
 
+type MacPrivacyPublication = Readonly<{
+  release: MacPrivacyRelease;
+  awsPrivacyEffectiveUntil: string;
+}>;
+
 // Do not configure this release until the operator approves the verified
 // account-specific information and effective date after specialist review.
 // Null keeps the current AWS document. No environment flag enables a draft.
-const approvedRelease: MacPrivacyRelease | null = null;
+// Record the first Mac publication here. Once set, do not rewrite its archive end date
+// for a subsequent policy; record later publications separately.
+const publication: { readonly approvedRelease: MacPrivacyPublication | null } = {
+  approvedRelease: null,
+};
 
 export function assertMacPrivacyRelease(
   release: MacPrivacyRelease,
@@ -36,8 +45,16 @@ export function assertMacPrivacyRelease(
 }
 
 export function getPublishedMacPrivacyRelease(priorEffectiveDate: string): MacPrivacyRelease | null {
+  const { approvedRelease } = publication;
   if (approvedRelease !== null) {
-    assertMacPrivacyRelease(approvedRelease, priorEffectiveDate);
+    assertMacPrivacyRelease(approvedRelease.release, priorEffectiveDate);
+    if (approvedRelease.awsPrivacyEffectiveUntil !== approvedRelease.release.effectiveDate) {
+      throw new Error("The AWS privacy archive must end when the first Mac policy takes effect.");
+    }
   }
-  return approvedRelease;
+  return approvedRelease?.release ?? null;
+}
+
+export function getPublishedAwsPrivacyArchiveEnd(): string | null {
+  return publication.approvedRelease?.awsPrivacyEffectiveUntil ?? null;
 }
