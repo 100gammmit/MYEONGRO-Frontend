@@ -14,6 +14,28 @@ type MacPrivacyPublication = Readonly<{
   awsPrivacyEffectiveUntil: string;
 }>;
 
+/*
+ * Cloudflare API 개정안 — 발행 검토용 후보. 공개 설정이 아니다.
+ *
+ * recipient: Cloudflare, Inc.(미국)
+ * contact: 101 Townsend Street, San Francisco, CA 94107, USA · legal@cloudflare.com
+ *   출처: https://www.cloudflare.com/cloudflare-customer-dpa/#annex-1
+ * processingCountries: API 요청은 접속 위치와 네트워크 경로에 따라 선택되는
+ *   Cloudflare 엣지 데이터센터에서 처리됩니다. 접속 IP 등 일부 요청 메타데이터는
+ *   미국·유럽의 데이터센터에서 처리될 수 있습니다.
+ *   출처: https://developers.cloudflare.com/tunnel/concepts/routing/
+ *   https://www.cloudflare.com/trust-hub/south-korea-pipa/
+ * retention: Cloudflare는 API 요청·응답을 중계합니다. Cloudflare는 접속 IP 등
+ *   일부 요청 메타데이터를 제한된 기간 동안 처리한다고 안내하며, 해당 안내에는
+ *   구체적인 기간이 명시되어 있지 않습니다.
+ *   캐시·로그 내보내기 미사용 및 지정 보안 데이터의 31일 이력 설명은
+ *   consent-document-content.tsx에 있으므로 이 필드에 중복해 넣지 않는다.
+ * transferBasis (후보): 개인정보 보호법 제28조의8 제1항 제3호 가목에 따른
+ *   서비스 계약 이행에 필요한 국외 처리위탁으로서 이 처리방침에 공개합니다.
+ *
+ * 처리 국가·보유 조건에 관한 고지의 충분성과 이전 근거·보호조치를 확인한 뒤
+ * 운영자가 최종 문구·시행일을 승인해야 한다. 그 전에는 approvedRelease를 채우지 않는다.
+ */
 // Do not configure this release until the operator approves the verified
 // account-specific information and effective date after specialist review.
 // Null keeps the current AWS document. No environment flag enables a draft.
