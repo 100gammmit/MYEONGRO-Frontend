@@ -28,6 +28,7 @@ describe("PrivacyPage", () => {
       expect(cloudflare).toBeInTheDocument();
     } else {
       expect(cloudflare).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /Cloudflare Free 플랜의 보안 분석 한도/ })).not.toBeInTheDocument();
       expect(screen.queryByRole("link", { name: /이전 개인정보 처리방침|판 전문 보기/ })).not.toBeInTheDocument();
     }
     expect(screen.getByText(`문서 버전 ${PRIVACY_DOCUMENT_VERSION} · 시행일 ${PRIVACY_DOCUMENT_EFFECTIVE_DATE}`)).toBeInTheDocument();
@@ -39,8 +40,9 @@ describe("PrivacyPage", () => {
     expect(screen.getByText(`문서 버전 ${PRIVACY_DOCUMENT_VERSION} · 시행일 ${PRIVACY_DOCUMENT_EFFECTIVE_DATE}`)).toBeInTheDocument();
   });
 
-  it("renders the Mac disclosure without mixing processors or retention periods", () => {
-    render(<PrivacyDocument macRelease={exampleMacRelease} />);
+  it("renders the new API disclosure without mixing processors or retention periods", () => {
+    const { container } = render(<PrivacyDocument macRelease={exampleMacRelease} />);
+    expect(container).not.toHaveTextContent(/\bMac(?:Book)?\b/i);
     expect(screen.getByText("문서 버전 2099-01-01 · 시행일 2099-01-01")).toBeInTheDocument();
     expect(screen.getByText("2099-01-01", { selector: "time" })).toHaveAttribute("datetime", "2099-01-01");
     expect(screen.getByText("변경 전", { selector: "dt" })).toBeInTheDocument();
@@ -53,9 +55,15 @@ describe("PrivacyPage", () => {
     const aiTable = screen.getByRole("table", { name: "OpenAI API 외부 처리자와 처리 가능 국가" });
     expect(within(aiTable).getByRole("row", { name: /동적 네트워크 처리.*Cloudflare, Ltd./ })).toBeInTheDocument();
     expect(within(aiTable).queryByText(exampleMacRelease.cloudflare.recipient)).not.toBeInTheDocument();
-    expect(screen.getByText(/Mac의 Spring·Caddy 로그는 최대 7일/)).toHaveTextContent("Cloudflare 보유분은 별도");
-    expect(screen.getByText(/Mac 운영 로그는 7일을 지나면/)).toHaveTextContent("AWS CloudWatch 기록은 최대 30일");
-    expect(screen.getByText(/Mac 데이터베이스에는 정기 백업을 만들지 않습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/명로가 직접 관리하는 서버 로그.*최대 7일/)).toHaveTextContent("Cloudflare 보유분은 별도");
+    expect(screen.getByText(/서버 로그는 7일을 지나면/)).toHaveTextContent("AWS CloudWatch 기록은 최대 30일");
+    expect(screen.getByText(/명로가 직접 운영하는 데이터베이스에는 정기 백업을 만들지 않습니다/)).toBeInTheDocument();
+    const limits = screen.getByRole("link", { name: "Cloudflare Free 플랜의 보안 분석 한도" });
+    expect(limits).toHaveAttribute("href", "https://developers.cloudflare.com/waf/analytics/security-analytics/#limits");
+    expect(limits.closest("p")).toHaveTextContent(/보안 이벤트.*최대 31일 이력/);
+    expect(limits.closest("p")).toHaveTextContent(/전체 API 요청·응답.*삭제 기한이 아닙니다/);
+    const retention = screen.getByText(/7일 기준은 Cloudflare 자체 기록에 적용되지 않습니다/, { selector: "dd" });
+    expect(retention).toHaveTextContent(exampleMacRelease.cloudflare.retention);
     const refusal = screen.getByText("거부 방법·효과", { selector: "dt" }).parentElement!;
     expect(within(refusal).getByRole("link", { name: "privacy@myeongro.com" })).toHaveAttribute("href", "mailto:privacy@myeongro.com");
   });
